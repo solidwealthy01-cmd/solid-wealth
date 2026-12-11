@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Search, Sparkles } from "lucide-react";
 import { NewsCard } from "@/components/news/news-card";
+import { NewsNavLink } from "@/components/news/news-nav-link";
 import { JsonLd } from "@/components/seo/json-ld";
 import { NEWS_CATEGORIES, NEWS_PAGE_SIZE, getNewsCategories, getNewsPage, isNewsCategory, type NewsCategory } from "@/lib/news";
 import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
@@ -59,7 +60,7 @@ export default async function NewsPage({ searchParams }: NewsPageProps) {
                     { name: "News", path: "/news" },
                 ])}
             />
-            <main className="min-h-screen bg-[#FAFCFF]">
+            <main className="group/news min-h-screen bg-[#FAFCFF]">
                 <section className="border-b border-gray-100 bg-white pb-8 pt-28">
                     <div className="mx-auto max-w-6xl px-4 sm:px-6">
                         <h1 className="text-3xl font-extrabold tracking-tight text-[#101828] sm:text-4xl">Market News</h1>
@@ -96,7 +97,9 @@ export default async function NewsPage({ searchParams }: NewsPageProps) {
                     </div>
                 </section>
 
-                <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+                <section
+                    className="mx-auto max-w-6xl px-4 py-8 transition-opacity duration-200 sm:px-6 group-has-[[data-news-pending]]/news:pointer-events-none group-has-[[data-news-pending]]/news:opacity-40"
+                >
                     {q && (
                         <p className="mb-4 text-sm text-[#475467]">
                             {data.count} result{data.count === 1 ? "" : "s"} for <strong className="text-[#101828]">“{q}”</strong> ·{" "}
@@ -131,17 +134,17 @@ export default async function NewsPage({ searchParams }: NewsPageProps) {
                     {totalPages > 1 && (
                         <nav aria-label="News pages" className="mt-10 flex items-center justify-center gap-3 text-sm">
                             {page > 1 ? (
-                                <Link href={newsHref({ category, q, page: page - 1 })} className="rounded-full border border-gray-200 bg-white px-4 py-2 font-semibold text-[#101828] hover:border-orange-200 hover:text-[#ff8500]">
+                                <NewsNavLink href={newsHref({ category, q, page: page - 1 })} className="rounded-full border border-gray-200 bg-white px-4 py-2 font-semibold text-[#101828] hover:border-orange-200 hover:text-[#ff8500]">
                                     ← Newer
-                                </Link>
+                                </NewsNavLink>
                             ) : null}
                             <span className="text-[#475467]">
                                 Page {page} of {totalPages}
                             </span>
                             {page < totalPages ? (
-                                <Link href={newsHref({ category, q, page: page + 1 })} className="rounded-full border border-gray-200 bg-white px-4 py-2 font-semibold text-[#101828] hover:border-orange-200 hover:text-[#ff8500]">
+                                <NewsNavLink href={newsHref({ category, q, page: page + 1 })} className="rounded-full border border-gray-200 bg-white px-4 py-2 font-semibold text-[#101828] hover:border-orange-200 hover:text-[#ff8500]">
                                     Older →
-                                </Link>
+                                </NewsNavLink>
                             ) : null}
                         </nav>
                     )}
@@ -158,7 +161,7 @@ export default async function NewsPage({ searchParams }: NewsPageProps) {
 
 function CategoryPill({ href, active, label, count }: { href: string; active: boolean; label: string; count?: number }) {
     return (
-        <Link
+        <NewsNavLink
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
@@ -166,12 +169,14 @@ function CategoryPill({ href, active, label, count }: { href: string; active: bo
                 active
                     ? "border-[#ff8500] bg-[#ff8500] text-white shadow-xs"
                     : "border-gray-200 bg-white text-[#475467] hover:border-orange-200 hover:bg-orange-50/50 hover:text-[#ff8500]",
+                // The clicked pill turns orange at once while its page loads.
+                "has-[[data-news-pending]]:animate-pulse has-[[data-news-pending]]:border-[#ff8500] has-[[data-news-pending]]:bg-[#ff8500] has-[[data-news-pending]]:text-white",
             )}
         >
             {label}
             {typeof count === "number" && count > 0 && (
                 <span className={cn("ml-1.5 text-xs", active ? "text-white/80" : "text-gray-400")}>{count}</span>
             )}
-        </Link>
+        </NewsNavLink>
     );
 }
