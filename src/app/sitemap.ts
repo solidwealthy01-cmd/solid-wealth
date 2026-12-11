@@ -3,12 +3,30 @@ import { BLOG_ARTICLES } from "@/lib/blog-data";
 import { CALCULATORS } from "@/lib/calculators-meta";
 import { courseLevels, createTopicSlug, getCourseTopicEntries } from "@/lib/course-curriculum";
 import { MUTUAL_FUNDS_DATA } from "@/lib/mutual-funds-data";
+import { type NewsArticle, getNewsPage } from "@/lib/news";
 import { absoluteUrl } from "@/lib/seo";
 
 // Served at /sitemap.xml. Every indexable route is listed here so a crawler does
 // not have to discover them by following links alone. Priorities are relative:
 // the calculators are the pages this site most wants found.
-export default function sitemap(): MetadataRoute.Sitemap {
+// News changes through the day, so the sitemap is rebuilt hourly rather than
+// only at deploy time.
+export const revalidate = 3600;
+
+// The backend lists the last 30 days of news; older stories stay reachable
+// but are not advertised. If the backend is down the sitemap simply has no
+// news entries this hour.
+async function recentNews(): Promise<NewsArticle[]> {
+    const articles: NewsArticle[] = [];
+    for (let page = 1; page <= 20; page++) {
+        const data = await getNewsPage({ page, pageSize: 50 });
+        articles.push(...data.results);
+        if (!data.next) break;
+    }
+    return articles;
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const now = new Date();
 
     const staticRoutes: MetadataRoute.Sitemap = [
@@ -17,6 +35,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
         { url: absoluteUrl("/mutual-funds"), lastModified: now, changeFrequency: "daily", priority: 0.9 },
         { url: absoluteUrl("/research"), lastModified: now, changeFrequency: "monthly", priority: 0.8 },
         { url: absoluteUrl("/blog"), lastModified: now, changeFrequency: "daily", priority: 0.8 },
+        { url: absoluteUrl("/news"), lastModified: now, changeFrequency: "hourly", priority: 0.8 },
     ];
 
     const calculatorRoutes: MetadataRoute.Sitemap = CALCULATORS.map((calculator) => ({
@@ -56,5 +75,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
         priority: 0.5,
     }));
 
-    return [...staticRoutes, ...calculatorRoutes, ...blogRoutes, ...fundRoutes, ...levelRoutes, ...topicRoutes];
+    const newsRoutes: MetadataRoute.Sitemap = (await recentNews()).map((article) => ({
+        url: absoluteUrl(`/news/${article.slug}`),
+        lastModified: new Date(article.published_at),
+        changeFrequency: "monthly",
+        priority: 0.6,
+    }));
+
+    return [...staticRoutes, ...calculatorRoutes, ...blogRoutes, ...fundRoutes, ...levelRoutes, ...topicRoutes, ...newsRoutes];
 }

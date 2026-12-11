@@ -22,6 +22,7 @@ export const navLinks: NavLinkItem[] = [
     { label: "MF Research", href: "/mutual-funds" },
     { label: "Calculators", href: "/calculators" },
     { label: "Learn Investment", href: "/research" },
+    { label: "News", href: "/news" },
     { label: "Blog", href: "/blog" },
 ];
 export const avatarImages = [

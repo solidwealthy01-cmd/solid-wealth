@@ -15,14 +15,14 @@ import {
   ChevronRight,
   Sparkles,
   ArrowRight,
-  ExternalLink,
   ShieldCheck,
   Calculator,
   RefreshCw,
 } from "lucide-react";
 import { BLOG_ARTICLES, ALL_TOPIC_TAGS, BlogArticle } from "@/lib/blog-data";
 import { SchemeSummary } from "@/lib/mf-api";
-import { MarketStory } from "@/lib/live-news";
+import { NewsCard } from "@/components/news/news-card";
+import { type NewsArticle, type NewsCategory, newsListUrl } from "@/lib/news";
 
 const CATEGORIES = [
   { label: "All", slug: "all" },
@@ -47,22 +47,21 @@ export function BlogHub() {
   const [loadingMf, setLoadingMf] = useState(false);
   const [showLiveMfTable, setShowLiveMfTable] = useState(true);
 
-  // Live Market News & Sentiment (NewsAPI /v2/everything & Feeds)
-  const [marketStories, setMarketStories] = useState<MarketStory[]>([]);
+  // Latest market news briefs from the SolidWealth backend (/api/news/)
+  const [marketStories, setMarketStories] = useState<NewsArticle[]>([]);
   const [loadingNews, setLoadingNews] = useState(false);
   const [showNewsWire, setShowNewsWire] = useState(true);
   const [newsTopicFilter, setNewsTopicFilter] = useState("all");
 
-  const loadNews = async (queryParam?: string) => {
+  const loadNews = async (category?: NewsCategory) => {
     setLoadingNews(true);
     try {
-      const url = queryParam ? `/api/news?q=${encodeURIComponent(queryParam)}` : "/api/news";
-      const res = await fetch(url);
+      const res = await fetch(newsListUrl({ category, pageSize: 6 }));
       if (res.ok) {
         const json = await res.json();
-        if (Array.isArray(json?.stories)) {
-          setMarketStories(json.stories);
-        }
+        setMarketStories(Array.isArray(json?.results) ? json.results : []);
+      } else {
+        setMarketStories([]);
       }
     } catch (err) {
       console.error("Failed to load news:", err);
@@ -326,31 +325,36 @@ export function BlogHub() {
                 <div className="flex items-center gap-2">
                   <span className="size-2 rounded-full bg-[#fe9800] animate-ping" />
                   <h3 className="font-extrabold text-[#1a2332] text-base">
-                    Trending Market Wire &amp; Live News Feeds
+                    Latest Market News
                   </h3>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-[#e65100] border border-orange-200">
-                    NewsAPI /v2/everything
-                  </span>
+                  <Link
+                    href="/news"
+                    className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-[#e65100] border border-orange-200 no-underline hover:bg-orange-200/60"
+                  >
+                    View all news →
+                  </Link>
                 </div>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  Curated live intelligence tracking 150,000+ financial sources with automated sentiment scoring.
+                  Short briefs on the day&apos;s stories, with what each one means for investors.
                 </p>
               </div>
 
               {/* News Wire Quick Filter Pills */}
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
-                {[
-                  { id: "all", label: "All News", q: "" },
-                  { id: "mf", label: "Mutual Funds", q: "mutual funds" },
-                  { id: "bonds", label: "Bonds", q: "corporate bonds" },
-                  { id: "stocks", label: "Nifty / Sensex", q: "nifty sensex" },
-                  { id: "ipo", label: "IPOs", q: "IPO" },
-                ].map((f) => (
+                {(
+                  [
+                    { id: "all", label: "All News" },
+                    { id: "markets", label: "Markets" },
+                    { id: "mutual_funds", label: "Mutual Funds" },
+                    { id: "economy", label: "Economy" },
+                    { id: "commodities", label: "Commodities" },
+                  ] as { id: "all" | NewsCategory; label: string }[]
+                ).map((f) => (
                   <button
                     key={f.id}
                     onClick={() => {
                       setNewsTopicFilter(f.id);
-                      loadNews(f.q);
+                      loadNews(f.id === "all" ? undefined : f.id);
                     }}
                     className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap ${
                       newsTopicFilter === f.id
@@ -366,7 +370,7 @@ export function BlogHub() {
 
             {loadingNews ? (
               <div className="py-12 text-center text-xs text-gray-400 animate-pulse">
-                Fetching fresh stories from NewsAPI /v2/everything...
+                Loading the latest news...
               </div>
             ) : marketStories.length === 0 ? (
               <div className="py-8 text-center text-xs text-gray-400">
@@ -375,62 +379,7 @@ export function BlogHub() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {marketStories.slice(0, 6).map((story) => (
-                  <div
-                    key={story.id}
-                    className="bg-white border border-gray-200 rounded-xl p-4 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between space-y-3 group"
-                  >
-                    {story.image && (
-                      <div className="relative aspect-[16/9] w-full rounded-lg overflow-hidden bg-gray-100">
-                        <img
-                          src={story.image}
-                          alt={story.title}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                          onError={(e) => {
-                            (e.currentTarget as HTMLElement).style.display = "none";
-                          }}
-                        />
-                      </div>
-                    )}
-
-                    <div className="space-y-1.5 flex-1">
-                      <div className="flex items-center justify-between text-[10px]">
-                        <span className="px-2.5 py-0.5 rounded-full font-extrabold bg-orange-50 text-[#e65100] border border-orange-200/60 uppercase">
-                          {story.tag}
-                        </span>
-                        <span className="text-gray-400 truncate max-w-[130px]" title={story.source}>
-                          {story.source}
-                        </span>
-                      </div>
-                      <h4 className="font-bold text-sm text-[#1a2332] leading-snug line-clamp-2 group-hover:text-[#fe9800] transition-colors">
-                        {story.title}
-                      </h4>
-                      <p className="text-xs text-gray-500 line-clamp-2 leading-relaxed">
-                        {story.summary}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center justify-between pt-2 border-t border-gray-100 text-[11px]">
-                      <span
-                        className={`font-bold ${
-                          story.sentiment === "bullish"
-                            ? "text-emerald-600"
-                            : story.sentiment === "bearish"
-                            ? "text-rose-600"
-                            : "text-blue-600"
-                        }`}
-                      >
-                        ● {story.sentimentLabel}
-                      </span>
-                      <a
-                        href={story.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-gray-500 hover:text-[#fe9800] flex items-center gap-1 font-semibold transition-colors"
-                      >
-                        Read Full Story <ExternalLink size={11} />
-                      </a>
-                    </div>
-                  </div>
+                  <NewsCard key={story.id} article={story} />
                 ))}
               </div>
             )}
