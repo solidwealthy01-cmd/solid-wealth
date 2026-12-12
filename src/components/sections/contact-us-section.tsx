@@ -2,6 +2,8 @@
 import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
 import { API_BASE_URL } from "@/lib/api-config";
+import { HighlightedText } from "@/components/ui/highlighted-text";
+import type { ContactContent } from "@/lib/cms/sections";
 const countries = [
     { code: "+91", flag: "🇮🇳", name: "India" },
     { code: "+1", flag: "🇺🇸", name: "United States" },
@@ -10,7 +12,8 @@ const countries = [
     { code: "+65", flag: "🇸🇬", name: "Singapore" },
     { code: "+61", flag: "🇦🇺", name: "Australia" },
 ];
-export function ContactUsSection() {
+// Text comes from the admin panel (lib/cms/sections.ts holds the defaults).
+export function ContactUsSection({ content }: { content: ContactContent }) {
     const [name, setName] = useState("");
     const [phonePrefix, setPhonePrefix] = useState("+91");
     const [phone, setPhone] = useState("");
@@ -104,7 +107,7 @@ export function ContactUsSection() {
         
         <div className="w-full mb-8 flex justify-start">
           <span className="inline-flex items-center px-6 py-2 text-sm font-semibold uppercase tracking-widest rounded-full bg-[#FFEAC9] text-[#B06D1A]">
-            CONTACT US
+            {content.label}
           </span>
         </div>
 
@@ -114,11 +117,10 @@ export function ContactUsSection() {
           <div className="flex-1 w-full max-w-2xl lg:max-w-none flex flex-col justify-start">
             <div>
               <h2 className="text-4xl md:text-5xl lg:text-[54px] xl:text-[64px] font-black text-[#0f1a2c] leading-[1.05] tracking-tight mb-4">
-                <span className="whitespace-nowrap">Let&apos;s Make <span className="text-[#fe9800]">Financial</span></span><br />
-                <span className="text-[#fe9800]">Goals</span> Reality.
+                <HighlightedText text={content.heading} lineClassName="whitespace-nowrap" />
               </h2>
               <p className="text-lg md:text-xl text-gray-600 leading-snug mb-12 max-w-md lg:max-w-lg font-medium">
-                Tell us your financial goals and we&apos;ll help create a strategy designed for long-term growth and security.
+                {content.subtext}
               </p>
               <div className="relative w-full max-w-[500px] aspect-square -mt-4">
                 <Image src="/bro.svg" alt="Financial Planning" fill className="object-contain object-left-top"/>
@@ -193,7 +195,7 @@ export function ContactUsSection() {
                     Known Us From
                   </label>
                   <div className="flex flex-wrap gap-3">
-                    {["Instagram", "Facebook", "Meta Ads", "Google Ads", "Website", "Other"].map((source) => (<button key={source} type="button" onClick={() => {
+                    {content.sources.map((source) => (<button key={source} type="button" onClick={() => {
                 setKnownSource(knownSource === source ? "" : source);
             }} className={`px-5 py-2.5 rounded-full text-sm font-semibold transition-all border cursor-pointer select-none ${knownSource === source
                 ? "bg-[#132644] text-white border-[#132644] shadow-md"
@@ -252,14 +254,12 @@ export function ContactUsSection() {
 
               
               <h3 className="text-[#0f1a2c] font-black text-3xl leading-tight mb-3">
-                Thank You for <br />
-                <span className="text-[#fe9800]">Subscribing!</span>
+                <HighlightedText text={content.thankYouHeading} />
               </h3>
 
               
               <p className="text-gray-600 font-medium text-sm md:text-base mb-8 max-w-sm">
-                Welcome to the Solid Wealth community. <br />
-                You&apos;ll now receive expert market insights, investment updates, and wealth-building strategies directly in your inbox.
+                <HighlightedText text={content.thankYouText} />
               </p>
 
               

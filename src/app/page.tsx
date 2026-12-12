@@ -6,6 +6,7 @@ import { MutualFundsSection } from "@/components/sections/mutual-funds-section";
 import { ReviewsSection } from "@/components/sections/reviews-section";
 import { DownloadAppSection } from "@/components/sections/download-app-section";
 import { ContactUsSection } from "@/components/sections/contact-us-section";
+import { getSiteContent } from "@/lib/cms/site-content";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -15,14 +16,20 @@ export const metadata: Metadata = pageMetadata({
     keywords: ["mutual fund investment india", "sip investment", "invest in mutual funds online", "financial calculators india", "wealth management india", "mutual fund nav"],
 });
 
-export default function Home() {
+// The hero, features, reviews and contact text is edited in the admin panel. Saving there refreshes this page
+// immediately; the timer is a safety net so a fresh deploy picks up saved text
+// within a minute even though the build itself ran without it.
+export const revalidate = 60;
+
+export default async function Home() {
+    const content = await getSiteContent();
     return (<>
-      <HeroSection />
+      <HeroSection hero={content.hero} />
       <MarketTicker />
-      <FeaturesSection />
+      <FeaturesSection content={content.features} />
       <MutualFundsSection />
-      <ReviewsSection />
-      <ContactUsSection />
+      <ReviewsSection content={content.reviews} />
+      <ContactUsSection content={content.contact} />
       <DownloadAppSection />
     </>);
 }

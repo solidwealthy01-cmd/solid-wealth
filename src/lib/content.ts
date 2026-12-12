@@ -17,14 +17,8 @@ export type NavLinkItem = {
     href: string;
     active?: boolean;
 };
-export const navLinks: NavLinkItem[] = [
-    { label: "Mutual Funds", href: "/#mutual-funds" },
-    { label: "MF Research", href: "/mutual-funds" },
-    { label: "Calculators", href: "/calculators" },
-    { label: "Learn Investment", href: "/research" },
-    { label: "News", href: "/news" },
-    { label: "Blog", href: "/blog" },
-];
+// The navbar links are edited in the admin panel (/admin/content/navigation);
+// their defaults live in lib/cms/sections.ts.
 export const avatarImages = [
     {
         src: "https://lh3.googleusercontent.com/aida-public/AB6AXuDImuTWeiOslCRTrKKhik4leMjn_rYr8_aMjek7x03ufVxMbfh4k-J9IsIIKtl84fYz5R8Vjpdl9bQoiWGxEAJae4QMvSETmY8R1ViujHl2QR5K4mYAADtAot2Z8xSMbtJNTclxCRaAsWvm5mmAWqoAJcUyaL8H8HfJfoE3l7QOndXWL6z7uOGff3c1qBBAEs8HYxZUEnEzWhqs6iExrFk464wRqOQPvTHMWkrjKN2E3VMCxmgFf8vNRozjBqquKyZDfv4pMXND4v8",

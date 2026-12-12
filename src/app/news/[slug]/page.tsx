@@ -5,11 +5,18 @@ import { ArrowLeft, CheckCircle2, Lightbulb, Sparkles } from "lucide-react";
 import { NewsCard, NewsCardImage } from "@/components/news/news-card";
 import { JsonLd } from "@/components/seo/json-ld";
 import { ShareLinks } from "@/components/seo/share-links";
+import { getPublishedNewsArticle } from "@/lib/cms/news";
 import { formatNewsDateTime, getNewsArticle, getNewsPage } from "@/lib/news";
 import { SITE_NAME, absoluteUrl, breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 
 interface NewsArticlePageProps {
     params: Promise<{ slug: string }>;
+}
+
+// News written in the admin panel is looked up first; the save action refuses
+// addresses the backend already uses, so the two never compete for a slug.
+async function findArticle(slug: string) {
+    return (await getPublishedNewsArticle(slug)) ?? (await getNewsArticle(slug));
 }
 
 // Trims to the last full word inside the limit rather than mid-word.
@@ -21,7 +28,7 @@ function truncateForSearch(text: string, limit = 155): string {
 
 export async function generateMetadata({ params }: NewsArticlePageProps): Promise<Metadata> {
     const { slug } = await params;
-    const article = await getNewsArticle(slug);
+    const article = await findArticle(slug);
     if (!article) return { title: "News not found", robots: { index: false } };
 
     const base = pageMetadata({
@@ -42,7 +49,7 @@ export async function generateMetadata({ params }: NewsArticlePageProps): Promis
 
 export default async function NewsArticlePage({ params }: NewsArticlePageProps) {
     const { slug } = await params;
-    const article = await getNewsArticle(slug);
+    const article = await findArticle(slug);
     if (!article) notFound();
 
     const related = (await getNewsPage({ category: article.category, pageSize: 4 })).results
@@ -58,7 +65,10 @@ export default async function NewsArticlePage({ params }: NewsArticlePageProps) 
                         "@type": "NewsArticle",
                         headline: article.title,
                         description: article.summary,
-                        ...(article.image_url ? { image: [article.image_url] } : {}),
+                        // Uploaded images have site paths; structured data needs full URLs.
+                        ...(article.image_url
+                            ? { image: [article.image_url.startsWith("/") ? absoluteUrl(article.image_url) : article.image_url] }
+                            : {}),
                         datePublished: article.published_at,
                         dateModified: article.published_at,
                         articleSection: article.category_label,
@@ -102,9 +112,11 @@ export default async function NewsArticlePage({ params }: NewsArticlePageProps) 
                         </span>
                         <span className="text-gray-300">•</span>
                         <time dateTime={article.published_at}>{formatNewsDateTime(article.published_at)}</time>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-500">
-                            <Sparkles className="size-3" /> AI summary
-                        </span>
+                        {article.ai_generated && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-500">
+                                <Sparkles className="size-3" /> AI summary
+                            </span>
+                        )}
                     </div>
 
                     <figure className="mt-6">
@@ -159,8 +171,9 @@ export default async function NewsArticlePage({ params }: NewsArticlePageProps) 
                     )}
 
                     <p className="mt-8 rounded-xl bg-gray-50 p-4 text-xs leading-relaxed text-gray-500">
-                        This is an AI-generated summary based on reporting by {article.source_name}. It is for information only
-                        and is not investment advice. Mutual fund investments are subject to market risks; read all scheme
+                        {article.ai_generated
+                            ? `This is an AI-generated summary based on reporting by ${article.source_name}. It is for information only and is not investment advice.`
+                            : "This story is for information only and is not investment advice."} Mutual fund investments are subject to market risks; read all scheme
                         related documents carefully.
                     </p>
 

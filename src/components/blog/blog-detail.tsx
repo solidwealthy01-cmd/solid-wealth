@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   Calendar,
   Clock,
@@ -22,11 +22,18 @@ import {
   FileText,
   ThumbsUp,
 } from "lucide-react";
-import { BLOG_ARTICLES, ALL_TOPIC_TAGS, BlogArticle } from "@/lib/blog-data";
+import { ALL_TOPIC_TAGS, BlogArticle, isOptimizableImage } from "@/lib/blog-data";
 import { calculateSip } from "@/lib/sip-calculator-engine";
 
-export function BlogDetail() {
-  const params = useParams();
+interface BlogDetailProps {
+  article: BlogArticle;
+  recentPosts: BlogArticle[];
+  relatedPosts: BlogArticle[];
+}
+
+// The page looks the post up on the server and passes it in, so drafts and
+// posts added in the admin panel never need the whole list in the browser.
+export function BlogDetail({ article, recentPosts, relatedPosts }: BlogDetailProps) {
   const router = useRouter();
   const [copied, setCopied] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
@@ -36,18 +43,6 @@ export function BlogDetail() {
   const [calcAmount, setCalcAmount] = useState<number>(100000);
   const [calcRate, setCalcRate] = useState<number>(9.5);
   const [calcYears, setCalcYears] = useState<number>(5);
-
-  const articleId = typeof params?.id === "string" ? params.id : "how-corporate-bonds-work";
-
-  // Find article or fallback to corporate bonds
-  const article =
-    BLOG_ARTICLES.find((a) => a.id === articleId) ||
-    BLOG_ARTICLES[0];
-
-  const recentPosts = BLOG_ARTICLES.filter((a) => a.id !== article.id).slice(0, 5);
-  const relatedPosts = BLOG_ARTICLES.filter((a) =>
-    article.relatedPostIds?.includes(a.id)
-  ).slice(0, 3);
 
   // Share handlers
   const handleCopyLink = () => {
@@ -141,6 +136,7 @@ export function BlogDetail() {
             <div className="relative aspect-[16/9] w-full rounded-2xl overflow-hidden shadow-xs border border-gray-100 bg-gray-100">
               <Image
                 src={article.image}
+                unoptimized={!isOptimizableImage(article.image)}
                 alt={article.title}
                 fill
                 priority
@@ -504,6 +500,7 @@ export function BlogDetail() {
                       <div className="size-12 rounded-lg relative overflow-hidden shrink-0 bg-gray-100">
                         <Image
                           src={rPost.image}
+                          unoptimized={!isOptimizableImage(rPost.image)}
                           alt={rPost.title}
                           fill
                           sizes="48px"

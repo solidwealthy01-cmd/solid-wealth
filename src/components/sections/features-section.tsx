@@ -1,6 +1,7 @@
 import { ScrollingFeatureShowcase } from "@/components/ui/interactive-scrolling-story-component";
-export function FeaturesSection() {
+import type { FeaturesContent } from "@/lib/cms/sections";
+export function FeaturesSection({ content }: { content: FeaturesContent }) {
     return (<section id="features" className="w-full">
-      <ScrollingFeatureShowcase />
+      <ScrollingFeatureShowcase content={content} />
     </section>);
 }

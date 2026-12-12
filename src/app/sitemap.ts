@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
-import { BLOG_ARTICLES } from "@/lib/blog-data";
+import { getPublishedPosts } from "@/lib/cms/blog";
+import { getPublishedNewsArticles } from "@/lib/cms/news";
 import { CALCULATORS } from "@/lib/calculators-meta";
 import { courseLevels, createTopicSlug, getCourseTopicEntries } from "@/lib/course-curriculum";
 import { MUTUAL_FUNDS_DATA } from "@/lib/mutual-funds-data";
@@ -9,8 +10,8 @@ import { absoluteUrl } from "@/lib/seo";
 // Served at /sitemap.xml. Every indexable route is listed here so a crawler does
 // not have to discover them by following links alone. Priorities are relative:
 // the calculators are the pages this site most wants found.
-// News changes through the day, so the sitemap is rebuilt hourly rather than
-// only at deploy time.
+// News changes through the day and posts are published from the admin panel,
+// so the sitemap is rebuilt hourly rather than only at deploy time.
 export const revalidate = 3600;
 
 // The backend lists the last 30 days of news; older stories stay reachable
@@ -45,9 +46,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.9,
     }));
 
-    const blogRoutes: MetadataRoute.Sitemap = BLOG_ARTICLES.map((article) => ({
+    const blogRoutes: MetadataRoute.Sitemap = (await getPublishedPosts()).map((article) => ({
         url: absoluteUrl(`/blog/${article.id}`),
-        lastModified: new Date(article.date),
+        lastModified: new Date(article.updatedAt ?? article.publishedAt ?? article.date),
         changeFrequency: "monthly",
         priority: 0.7,
     }));
@@ -75,7 +76,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.5,
     }));
 
-    const newsRoutes: MetadataRoute.Sitemap = (await recentNews()).map((article) => ({
+    // Stories written in the admin panel are listed whatever their age: there
+    // are few of them and they are not in the backend's 30-day window.
+    const newsArticles = [...(await getPublishedNewsArticles()), ...(await recentNews())];
+    const newsRoutes: MetadataRoute.Sitemap = newsArticles.map((article) => ({
         url: absoluteUrl(`/news/${article.slug}`),
         lastModified: new Date(article.published_at),
         changeFrequency: "monthly",
