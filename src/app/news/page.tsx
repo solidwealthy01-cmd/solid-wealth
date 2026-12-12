@@ -5,6 +5,8 @@ import { NewsCard } from "@/components/news/news-card";
 import { NewsNavLink } from "@/components/news/news-nav-link";
 import { JsonLd } from "@/components/seo/json-ld";
 import { NEWS_CATEGORIES, NEWS_PAGE_SIZE, getNewsCategories, getNewsPage, isNewsCategory, type NewsCategory } from "@/lib/news";
+import { getPublishedNewsArticles } from "@/lib/cms/news";
+import { filterNews, mergeNewsPage } from "@/lib/cms/news-types";
 import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
@@ -40,17 +42,32 @@ export default async function NewsPage({ searchParams }: NewsPageProps) {
     const q = (first(params.q) ?? "").trim().slice(0, 100);
     const page = Math.max(1, Number.parseInt(first(params.page) ?? "1", 10) || 1);
 
-    const [data, counts] = await Promise.all([
+    const [data, counts, adminNews] = await Promise.all([
         getNewsPage({ category, search: q || undefined, page }),
         getNewsCategories(),
+        getPublishedNewsArticles(),
     ]);
-    const countFor = (value: NewsCategory) => counts.find((c) => c.value === value)?.count;
+    // News written in the admin panel is mixed in by date (pinned items lead
+    // page 1). Past page 1, the previous page's oldest story marks where this
+    // page's date range starts.
+    const own = filterNews(adminNews, { category, search: q });
+    let newerThan: string | undefined;
+    if (page > 1 && own.some((article) => !article.pinned)) {
+        const previous = (await getNewsPage({ category, search: q || undefined, page: page - 1 })).results;
+        newerThan = previous.reduce<string | undefined>((min, a) => (min === undefined || a.published_at < min ? a.published_at : min), undefined);
+    }
+    const results = mergeNewsPage(own, data.results, { page, isLastPage: !data.next, newerThan });
+    const ownCount = (value: NewsCategory) => adminNews.filter((a) => a.category === value).length;
+    const countFor = (value: NewsCategory) => {
+        const backend = counts.find((c) => c.value === value)?.count;
+        return backend === undefined && ownCount(value) === 0 ? undefined : (backend ?? 0) + ownCount(value);
+    };
     const totalPages = Math.max(1, Math.ceil(data.count / NEWS_PAGE_SIZE));
     // Each page leads with one large story; the page size leaves the rest as
     // full rows of the grid.
-    const showFeatured = data.results.length > 2;
-    const [featured, ...rest] = data.results;
-    const gridArticles = showFeatured ? rest : data.results;
+    const showFeatured = results.length > 2;
+    const [featured, ...rest] = results;
+    const gridArticles = showFeatured ? rest : results;
 
     return (
         <>
@@ -102,14 +119,14 @@ export default async function NewsPage({ searchParams }: NewsPageProps) {
                 >
                     {q && (
                         <p className="mb-4 text-sm text-[#475467]">
-                            {data.count} result{data.count === 1 ? "" : "s"} for <strong className="text-[#101828]">“{q}”</strong> ·{" "}
+                            {data.count + own.length} result{data.count + own.length === 1 ? "" : "s"} for <strong className="text-[#101828]">“{q}”</strong> ·{" "}
                             <Link href={newsHref({ category })} className="font-semibold text-[#ff8500]">
                                 Clear search
                             </Link>
                         </p>
                     )}
 
-                    {data.results.length === 0 ? (
+                    {results.length === 0 ? (
                         <div className="rounded-2xl border border-dashed border-gray-200 bg-white px-6 py-16 text-center">
                             <p className="font-semibold text-[#101828]">No news here yet</p>
                             <p className="mt-1 text-sm text-[#475467]">
@@ -151,7 +168,9 @@ export default async function NewsPage({ searchParams }: NewsPageProps) {
 
                     <p className="mx-auto mt-10 flex max-w-2xl items-start justify-center gap-2 text-center text-xs leading-relaxed text-gray-400">
                         <Sparkles className="mt-0.5 size-3.5 shrink-0" />
-                        These are AI-generated summaries of public news reports, credited to their source. They are for information only and are not investment advice.
+                        {results.some((article) => !article.ai_generated)
+                            ? "Stories written by the Solid Wealth team appear alongside AI-generated summaries of public news reports, credited to their source. They are for information only and are not investment advice."
+                            : "These are AI-generated summaries of public news reports, credited to their source. They are for information only and are not investment advice."}
                     </p>
                 </section>
             </main>

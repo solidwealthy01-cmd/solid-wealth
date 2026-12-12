@@ -45,7 +45,7 @@ export default async function AdminDashboardPage() {
                 </Link>
                 <Link href="/admin/news" className="rounded-2xl border border-[#EADFCF] bg-white p-5 transition hover:border-[#EE6A1A]">
                     <p className="text-sm font-bold text-[#B4560A]">News</p>
-                    <p className="mt-2 text-lg font-extrabold">{news.filter((n) => n.status === "published").length} live in the news feed</p>
+                    <p className="mt-2 text-lg font-extrabold">{news.filter((n) => n.status === "published").length} live in the news feeds</p>
                     <p className="mt-2 text-xs text-[#7A5A4A]">{news.filter((n) => n.pinned).length} pinned · Latest: {news[0]?.title ?? "none yet"}</p>
                 </Link>
             </div>

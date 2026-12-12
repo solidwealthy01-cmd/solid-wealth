@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { BarChart3, Coins, Landmark, PiggyBank, Wallet, type LucideIcon } from "lucide-react";
+import { isOptimizableImage } from "@/lib/blog-data";
 import { cn } from "@/lib/utils";
 import { type NewsArticle, type NewsCategory, timeAgo } from "@/lib/news";
 
@@ -34,6 +35,9 @@ export function NewsCardImage({ article, sizes, priority = false }: { article: N
         <Image
             src={article.image_url}
             alt=""
+            // Images uploaded in the admin panel or linked from other sites skip
+            // the optimiser, which only accepts the hosts in next.config.ts.
+            unoptimized={!isOptimizableImage(article.image_url)}
             fill
             sizes={sizes}
             priority={priority}

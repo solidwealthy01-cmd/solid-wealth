@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { BlogHub } from "@/components/blog/blog-hub";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getPublishedPosts } from "@/lib/cms/blog";
+import { getPublishedNewsArticles } from "@/lib/cms/news";
 import { SITE_NAME, absoluteUrl, breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -23,7 +24,7 @@ export const metadata: Metadata = pageMetadata({
 export const revalidate = 60;
 
 export default async function BlogPage() {
-    const articles = await getPublishedPosts();
+    const [articles, adminNews] = await Promise.all([getPublishedPosts(), getPublishedNewsArticles()]);
     return (
         <>
             <JsonLd
@@ -49,7 +50,7 @@ export default async function BlogPage() {
                     },
                 ]}
             />
-            <BlogHub articles={articles} />
+            <BlogHub articles={articles} adminNews={adminNews} />
         </>
     );
 }

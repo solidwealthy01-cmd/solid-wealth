@@ -4,6 +4,7 @@ import { deleteNewsAction } from "@/app/admin/news-actions";
 import { DeleteButton } from "@/components/admin/delete-button";
 import { NewsEditor } from "@/components/admin/news-editor";
 import { getNews } from "@/lib/cms/news";
+import { postToDraft } from "@/lib/cms/news-types";
 
 export default async function EditNewsPage({ params, searchParams }: {
     params: Promise<{ id: string }>;
@@ -21,7 +22,7 @@ export default async function EditNewsPage({ params, searchParams }: {
                 <h1 className="text-2xl font-extrabold">Edit news item</h1>
                 <DeleteButton id={item.id} title={item.title} action={deleteNewsAction} className="text-sm font-semibold" />
             </div>
-            <NewsEditor key={item.id} item={item} justSaved={saved === "1"} />
+            <NewsEditor key={item.id} draft={postToDraft(item)} publishedAt={item.publishedAt || undefined} justSaved={saved === "1"} />
         </div>
     );
 }

@@ -23,6 +23,7 @@ import { ALL_TOPIC_TAGS, BlogArticle, isOptimizableImage } from "@/lib/blog-data
 import { SchemeSummary } from "@/lib/mf-api";
 import { NewsCard } from "@/components/news/news-card";
 import { type NewsArticle, type NewsCategory, newsListUrl } from "@/lib/news";
+import { type FeedArticle, filterNews, mergeNewsPage } from "@/lib/cms/news-types";
 
 const CATEGORIES = [
   { label: "All", slug: "all" },
@@ -35,8 +36,8 @@ const CATEGORIES = [
   { label: "News", slug: "news" },
 ] as const;
 
-// Published posts are loaded on the server (admin edits included) and passed in.
-export function BlogHub({ articles }: { articles: BlogArticle[] }) {
+// Published posts and admin-written news are loaded on the server and passed in.
+export function BlogHub({ articles, adminNews }: { articles: BlogArticle[]; adminNews: FeedArticle[] }) {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
@@ -54,19 +55,24 @@ export function BlogHub({ articles }: { articles: BlogArticle[] }) {
   const [showNewsWire, setShowNewsWire] = useState(true);
   const [newsTopicFilter, setNewsTopicFilter] = useState("all");
 
+  // Admin-written news is mixed in by date, pinned items first; if the
+  // backend cannot be reached the admin items still show.
   const loadNews = async (category?: NewsCategory) => {
     setLoadingNews(true);
+    const own = filterNews(adminNews, { category });
+    let backend: NewsArticle[] = [];
+    let isLastPage = true;
     try {
       const res = await fetch(newsListUrl({ category, pageSize: 6 }));
       if (res.ok) {
         const json = await res.json();
-        setMarketStories(Array.isArray(json?.results) ? json.results : []);
-      } else {
-        setMarketStories([]);
+        backend = Array.isArray(json?.results) ? json.results : [];
+        isLastPage = !json?.next;
       }
     } catch (err) {
       console.error("Failed to load news:", err);
     } finally {
+      setMarketStories(mergeNewsPage(own, backend, { page: 1, isLastPage }).slice(0, 6));
       setLoadingNews(false);
     }
   };
