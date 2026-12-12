@@ -1,6 +1,6 @@
-# LuxeFinance
+# Solid Wealth
 
-Production-ready App Router landing page for LuxeFinance, converted from a
+Production-ready App Router landing page for Solidwealth, converted from a
 single HTML file into a modular Next.js project.
 
 ## Project Structure
