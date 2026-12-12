@@ -21,6 +21,13 @@ export function ImageField({ label, value, onChange, error, optional, hint, prev
     const [uploadError, setUploadError] = useState<string | null>(null);
 
     const upload = async (file: File) => {
+        // Checked here too: larger requests are cut off by the host before the
+        // server can answer with a readable error.
+        if (file.size > 4 * 1024 * 1024) {
+            setUploadError("Images must be 4 MB or smaller.");
+            if (fileInput.current) fileInput.current.value = "";
+            return;
+        }
         setUploading(true);
         setUploadError(null);
         try {
@@ -77,7 +84,7 @@ export function ImageField({ label, value, onChange, error, optional, hint, prev
                 }}
             />
             {shownError ? <span className="mt-1 block text-xs text-red-700">{shownError}</span>
-                : <span className="mt-1 block text-xs text-[#7A5A4A]">{hint ?? "Paste a full https:// link, or upload a JPG, PNG, WebP or GIF up to 5 MB."}</span>}
+                : <span className="mt-1 block text-xs text-[#7A5A4A]">{hint ?? "Paste a full https:// link, or upload a JPG, PNG, WebP or GIF up to 4 MB."}</span>}
             {value && PREVIEWABLE.test(value) && (
                 // A plain <img> so any host previews; the public site uses next/image.
                 // eslint-disable-next-line @next/next/no-img-element

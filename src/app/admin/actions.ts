@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { logIn, logOut, requireAdmin } from "@/lib/cms/auth";
 import { type HeroContent, saveHero } from "@/lib/cms/site-content";
+import { saveFailedMessage } from "@/lib/cms/store";
 
 export type FormState = {
     status: "idle" | "success" | "error";
@@ -80,7 +81,7 @@ export async function saveHeroAction(_prev: FormState, formData: FormData): Prom
     }
     catch (error) {
         console.error("[admin] saving hero failed:", error);
-        return { status: "error", message: "Could not save. Check that the server can write to its data folder." };
+        return { status: "error", message: saveFailedMessage() };
     }
 
     revalidatePath("/");

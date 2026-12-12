@@ -9,6 +9,7 @@ import { NewsSlugTakenError, deleteNews, getNews, upsertNews } from "@/lib/cms/n
 import type { NewsPost } from "@/lib/cms/news-types";
 import { splitLines, splitParagraphs } from "@/lib/cms/post-input";
 import { NEWS_CATEGORIES, getNewsArticle } from "@/lib/news";
+import { saveFailedMessage } from "@/lib/cms/store";
 
 const ID = /^[a-f0-9]{12}$/;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -121,7 +122,7 @@ export async function saveNewsAction(_prev: FormState, formData: FormData): Prom
             return { status: "error", message: error.message, fieldErrors: { slug: "Already used by another news item." } };
         }
         console.error("[admin] saving news failed:", error);
-        return { status: "error", message: "Could not save. Check that the server can write to its data folder." };
+        return { status: "error", message: saveFailedMessage() };
     }
 
     refreshNews([item.slug, ...(existing && existing.slug !== item.slug ? [existing.slug] : [])]);

@@ -5,6 +5,7 @@ import type { FormState } from "@/app/admin/actions";
 import { requireAdmin } from "@/lib/cms/auth";
 import { REVIEW_COLORS, type ContactContent, type FeaturesContent, type LinkItem, type NavigationContent, type ReviewsContent } from "@/lib/cms/sections";
 import { type SectionKey, type SectionMap, saveSection } from "@/lib/cms/site-content";
+import { saveFailedMessage } from "@/lib/cms/store";
 
 // Site paths, in-page anchors, web, mail and phone links. Never javascript:.
 const SAFE_HREF = /^(\/(?!\/)|#|https?:\/\/|mailto:|tel:)/i;
@@ -80,7 +81,7 @@ async function save<K extends SectionKey>(key: K, value: SectionMap[K], errors: 
     }
     catch (error) {
         console.error(`[admin] saving ${key} failed:`, error);
-        return { status: "error", message: "Could not save. Check that the server can write to its data folder." };
+        return { status: "error", message: saveFailedMessage() };
     }
     for (const [path, type] of paths) revalidatePath(path, type);
     revalidatePath("/admin", "layout");
