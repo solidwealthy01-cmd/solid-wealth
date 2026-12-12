@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdmin } from "@/lib/cms/auth";
+import { saveFailedMessage } from "@/lib/cms/store";
 import { UploadRejectedError, saveUpload } from "@/lib/cms/uploads";
 
 // "null" and other unparseable origins never match a host.
@@ -46,6 +47,6 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: error.message }, { status: 400 });
         }
         console.error("[admin] upload failed:", error);
-        return NextResponse.json({ error: "Could not save the image. Check that the server can write to its data folder." }, { status: 500 });
+        return NextResponse.json({ error: saveFailedMessage().replace("Could not save", "Could not save the image") }, { status: 500 });
     }
 }

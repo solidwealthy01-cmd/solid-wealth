@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/cms/auth";
 import { PostIdTakenError, deletePost, getAllPosts, getPost, upsertPost } from "@/lib/cms/blog";
 import { BLOG_CATEGORIES, type BlogArticle } from "@/lib/blog-data";
 import { estimateReadTime, isoToDisplayDate, splitLines, splitParagraphs } from "@/lib/cms/post-input";
+import { saveFailedMessage } from "@/lib/cms/store";
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 // Site paths or full https links only; anything else (data:, javascript:,
@@ -164,7 +165,7 @@ export async function savePostAction(_prev: FormState, formData: FormData): Prom
             return { status: "error", message: error.message, fieldErrors: { id: "Already used by another post." } };
         }
         console.error("[admin] saving post failed:", error);
-        return { status: "error", message: "Could not save. Check that the server can write to its data folder." };
+        return { status: "error", message: saveFailedMessage() };
     }
 
     refreshBlog([post.id, ...(originalId && originalId !== post.id ? [originalId] : [])]);

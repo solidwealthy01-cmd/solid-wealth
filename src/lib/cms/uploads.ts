@@ -1,12 +1,16 @@
 // Images uploaded in the admin panel.
 //
-// Stored under .data/uploads (outside public/, because files added to public/
-// after a build are not served in production) and served by app/media/[file].
+// Stored in the Vercel Blob store when one is connected (see store.ts), else
+// under .data/uploads (outside public/, because files added to public/ after a
+// build are not served in production). Either way they are served by
+// app/media/[file], so image URLs do not depend on where they are kept.
 // Names are random, so a URL never changes meaning and can be cached forever.
 
 import { randomBytes } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import { get, put } from "@vercel/blob";
+import { blobAccess, usesBlobStorage } from "@/lib/cms/store";
 
 // Resolved at call time, and marked for the build's file tracer to skip: the
 // folder holds runtime data, not code the server needs to ship with.
@@ -18,7 +22,8 @@ function uploadPath(name: string): string {
     return path.join(/*turbopackIgnore: true*/ uploadDir(), name);
 }
 
-export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+// Under the 4.5 MB request limit of Vercel functions.
+export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 // Raster formats only. SVG is refused: it can carry script, and these files are
 // served from the site's own origin.
@@ -47,12 +52,21 @@ function detectType(bytes: Buffer): Extension | null {
 // Returns the public URL of the saved image.
 export async function saveUpload(file: File): Promise<string> {
     if (file.size === 0) throw new UploadRejectedError("The file is empty.");
-    if (file.size > MAX_UPLOAD_BYTES) throw new UploadRejectedError("Images must be 5 MB or smaller.");
+    if (file.size > MAX_UPLOAD_BYTES) throw new UploadRejectedError("Images must be 4 MB or smaller.");
     const bytes = Buffer.from(await file.arrayBuffer());
     const ext = detectType(bytes);
     if (!ext) throw new UploadRejectedError("Only JPG, PNG, WebP and GIF images can be uploaded.");
 
     const name = `${randomBytes(16).toString("hex")}.${ext}`;
+    if (usesBlobStorage()) {
+        await put(`media/${name}`, bytes, {
+            access: blobAccess(),
+            contentType: TYPES[ext].mime,
+            addRandomSuffix: false,
+            allowOverwrite: false,
+        });
+        return `/media/${name}`;
+    }
     await fs.mkdir(uploadDir(), { recursive: true });
     await fs.writeFile(uploadPath(name), bytes, { flag: "wx" });
     return `/media/${name}`;
@@ -62,6 +76,11 @@ export async function readUpload(name: string): Promise<{ bytes: Buffer; mime: s
     if (!FILE_NAME.test(name)) return null;
     const ext = name.slice(name.lastIndexOf(".") + 1) as Extension;
     try {
+        if (usesBlobStorage()) {
+            const result = await get(`media/${name}`, { access: blobAccess() });
+            if (!result || result.statusCode !== 200) return null;
+            return { bytes: Buffer.from(await new Response(result.stream).arrayBuffer()), mime: TYPES[ext].mime };
+        }
         return { bytes: await fs.readFile(uploadPath(name)), mime: TYPES[ext].mime };
     }
     catch {
