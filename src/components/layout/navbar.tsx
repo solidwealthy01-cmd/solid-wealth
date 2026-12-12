@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ChevronDown, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { navLinks } from "@/lib/content";
+import type { LinkItem } from "@/lib/cms/sections";
 import { courseLevels } from "@/lib/course-curriculum";
 import { appLinks } from "@/lib/app-links";
 import { cn } from "@/lib/utils";
@@ -22,7 +22,9 @@ const researchLevelLinks = courseLevels.map((level) => {
 });
 const column1Links = researchLevelLinks.slice(0, 4);
 const column2Links = researchLevelLinks.slice(4);
-export function Navbar() {
+// Links are edited in the admin panel and passed in from the root layout. A
+// link to /research keeps its Learn Investment dropdown.
+export function Navbar({ navLinks }: { navLinks: LinkItem[] }) {
     const pathname = usePathname();
     const [isScrolled, setIsScrolled] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);

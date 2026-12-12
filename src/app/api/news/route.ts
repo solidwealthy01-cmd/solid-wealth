@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getLiveMarketNews } from "@/lib/live-news";
+import { getPublishedNewsStories } from "@/lib/cms/news";
 
 export async function GET(request: NextRequest) {
   try {
@@ -11,14 +12,16 @@ export async function GET(request: NextRequest) {
     const page = searchParams.get("page") ? Number(searchParams.get("page")) : undefined;
     const domains = searchParams.get("domains") || undefined;
 
-    const stories = await getLiveMarketNews({
-      query,
-      category,
-      sortBy,
-      pageSize,
-      page,
-      domains,
-    });
+    // News written in the admin panel leads the feed; it is only added to the
+    // first page so paging through NewsAPI results does not repeat it.
+    const [liveStories, ownStories] = await Promise.all([
+      getLiveMarketNews({ query, category, sortBy, pageSize, page, domains }),
+      !page || page === 1 ? getPublishedNewsStories(query).catch((error) => {
+        console.error("Admin news could not be read:", error);
+        return [];
+      }) : [],
+    ]);
+    const stories = [...ownStories, ...liveStories];
 
     return NextResponse.json({
       success: true,

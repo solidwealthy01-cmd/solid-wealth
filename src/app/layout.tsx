@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { DM_Mono, DM_Sans, Sora, Righteous } from "next/font/google";
 import type { ReactNode } from "react";
 import { Footer } from "@/components/layout/footer";
+import { getSiteContent } from "@/lib/cms/site-content";
 import { Navbar } from "@/components/layout/navbar";
+import { HideOnAdmin } from "@/components/layout/hide-on-admin";
 import { ChatbotFloat } from "@/components/ui/chatbot-float";
 import { JsonLd } from "@/components/seo/json-ld";
 import { SITE_NAME, SITE_URL, organizationJsonLd, webSiteJsonLd } from "@/lib/seo";
@@ -61,17 +63,25 @@ export const metadata: Metadata = {
         googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
     },
 };
-export default function RootLayout({ children, }: Readonly<{
+// The navbar and footer links are edited in the admin panel. Saving them
+// refreshes every page at once; this timer is only a safety net so pages built
+// before a save (for example by a fresh deploy) pick the links up within the hour.
+export const revalidate = 3600;
+
+export default async function RootLayout({ children, }: Readonly<{
     children: ReactNode;
 }>) {
+    const { navigation } = await getSiteContent();
     return (<html className={`${sora.variable} ${dmSans.variable} ${dmMono.variable} ${righteous.variable}`} lang="en">
       <body className="min-h-screen overflow-x-hidden bg-wealth-bg font-sans text-wealth-primary antialiased">
         {/* Site-wide identity, so every page inherits the publisher context. */}
         <JsonLd data={[organizationJsonLd(), webSiteJsonLd()]} />
-        <Navbar />
+        <HideOnAdmin><Navbar navLinks={navigation.navLinks} /></HideOnAdmin>
         <main>{children}</main>
-        <Footer />
-        <ChatbotFloat />
+        <HideOnAdmin>
+          <Footer content={navigation} />
+          <ChatbotFloat />
+        </HideOnAdmin>
         <Analytics />
       </body>
     </html>);

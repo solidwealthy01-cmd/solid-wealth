@@ -39,6 +39,35 @@ export interface BlogArticle {
   comparisonTable?: ComparisonTable;
   faqs?: BlogFAQ[];
   relatedPostIds: string[];
+  // Set by the admin panel. Posts without a status are the original seeded
+  // posts, which are all published.
+  status?: "published" | "draft";
+  // ISO date (YYYY-MM-DD) the display `date` was made from.
+  publishedAt?: string;
+  updatedAt?: string;
+}
+
+export type BlogCategorySlug = Exclude<BlogArticle["categorySlug"], "all">;
+
+// The categories a post can be filed under, with the label the site shows.
+export const BLOG_CATEGORIES: { slug: BlogCategorySlug; label: string }[] = [
+  { slug: "bonds", label: "Bonds" },
+  { slug: "mutual-funds", label: "Mutual Funds" },
+  { slug: "sip-wealth", label: "SIP & Wealth" },
+  { slug: "markets", label: "Markets" },
+  { slug: "commodities", label: "Commodities" },
+  { slug: "nri-tax", label: "NRI & Seafarers" },
+  { slug: "news", label: "News" },
+];
+
+// next/image only optimises hosts listed in next.config.ts. Any other image
+// (a pasted link from elsewhere) is shown as-is instead of throwing.
+export function isOptimizableImage(src: string): boolean {
+  return (
+    (src.startsWith("/") && !src.startsWith("//")) ||
+    src.startsWith("https://images.unsplash.com/") ||
+    src.startsWith("https://lh3.googleusercontent.com/aida-public/")
+  );
 }
 
 export const ALL_TOPIC_TAGS = [

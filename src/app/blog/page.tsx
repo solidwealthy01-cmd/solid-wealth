@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { BlogHub } from "@/components/blog/blog-hub";
 import { JsonLd } from "@/components/seo/json-ld";
-import { BLOG_ARTICLES } from "@/lib/blog-data";
+import { getPublishedPosts } from "@/lib/cms/blog";
 import { SITE_NAME, absoluteUrl, breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -18,7 +18,12 @@ export const metadata: Metadata = pageMetadata({
     ],
 });
 
-export default function BlogPage() {
+// Posts are edited in the admin panel, which refreshes this page on save. The
+// timer only matters right after a deploy, before anything has been saved.
+export const revalidate = 60;
+
+export default async function BlogPage() {
+    const articles = await getPublishedPosts();
     return (
         <>
             <JsonLd
@@ -33,18 +38,18 @@ export default function BlogPage() {
                         name: `${SITE_NAME} Investment Blog`,
                         url: absoluteUrl("/blog"),
                         inLanguage: "en-IN",
-                        blogPost: BLOG_ARTICLES.slice(0, 10).map((article) => ({
+                        blogPost: articles.slice(0, 10).map((article) => ({
                             "@type": "BlogPosting",
                             headline: article.title,
                             description: article.summary,
                             url: absoluteUrl(`/blog/${article.id}`),
-                            datePublished: article.date,
+                            datePublished: article.publishedAt ?? article.date,
                             author: { "@type": "Person", name: article.author.name },
                         })),
                     },
                 ]}
             />
-            <BlogHub />
+            <BlogHub articles={articles} />
         </>
     );
 }

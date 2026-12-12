@@ -19,7 +19,7 @@ import {
   Calculator,
   RefreshCw,
 } from "lucide-react";
-import { BLOG_ARTICLES, ALL_TOPIC_TAGS, BlogArticle } from "@/lib/blog-data";
+import { ALL_TOPIC_TAGS, BlogArticle, isOptimizableImage } from "@/lib/blog-data";
 import { SchemeSummary } from "@/lib/mf-api";
 import { NewsCard } from "@/components/news/news-card";
 import { type NewsArticle, type NewsCategory, newsListUrl } from "@/lib/news";
@@ -35,7 +35,8 @@ const CATEGORIES = [
   { label: "News", slug: "news" },
 ] as const;
 
-export function BlogHub() {
+// Published posts are loaded on the server (admin edits included) and passed in.
+export function BlogHub({ articles }: { articles: BlogArticle[] }) {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
@@ -96,7 +97,7 @@ export function BlogHub() {
   }, []);
 
   // Filter articles based on Category, Search Query, and Topic Tag
-  const filteredArticles = BLOG_ARTICLES.filter((art) => {
+  const filteredArticles = articles.filter((art) => {
     const matchesCategory =
       selectedCategory === "all" || art.categorySlug === selectedCategory;
     const matchesSearch =
@@ -278,6 +279,7 @@ export function BlogHub() {
                   <div className="relative aspect-[16/10] w-full overflow-hidden bg-gray-100">
                     <Image
                       src={article.image}
+                      unoptimized={!isOptimizableImage(article.image)}
                       alt={article.title}
                       fill
                       sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"

@@ -4,47 +4,18 @@ import Image from "next/image";
 import { Star } from "lucide-react";
 import { SectionLabel } from "@/components/ui/section-label";
 import { cn } from "@/lib/utils";
+import { HighlightedText } from "@/components/ui/highlighted-text";
+import type { ReviewItem, ReviewsContent } from "@/lib/cms/sections";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 if (typeof window !== "undefined") {
     gsap.registerPlugin(ScrollTrigger);
 }
-interface Review {
-    id: number;
-    title: string;
-    text: string;
-    author: string;
-    role: string;
-    avatarColor: string;
-}
-const reviewsData: Review[] = [
-    {
-        id: 1,
-        title: "Outstanding Wealth Planning",
-        text: "Solid Wealth provided clear, strategic financial guidance that helped me make confident investment decisions. Their professionalism and personalized approach truly set them apart.",
-        author: "Rajesh Mehta",
-        role: "Business Owner",
-        avatarColor: "bg-[#E03A3E]",
-    },
-    {
-        id: 2,
-        title: "Game-Changing Platform",
-        text: "The automated portfolio balancing and mutual fund tracking have made managing my investments effortless. I've seen consistent growth since moving my portfolio here.",
-        author: "Priya Sharma",
-        role: "Software Engineer",
-        avatarColor: "bg-[#00B2A9]",
-    },
-    {
-        id: 3,
-        title: "Secure and Trustworthy",
-        text: "As a retiree, capital preservation is key. The transparency, robust security measures, and exceptional support team at Solid Wealth give me absolute peace of mind.",
-        author: "Vikram Malhotra",
-        role: "Retired Consultant",
-        avatarColor: "bg-[#F48C06]",
-    },
-];
-export function ReviewsSection() {
+// Text comes from the admin panel. The animation below is built for exactly
+// three cards, which is why the editor always keeps three reviews.
+export function ReviewsSection({ content }: { content: ReviewsContent }) {
+    const reviews = content.reviews.slice(0, 3);
     const containerRef = useRef<HTMLDivElement>(null);
     const gridRef = useRef<HTMLDivElement>(null);
     const envelopeRef = useRef<HTMLDivElement>(null);
@@ -284,10 +255,10 @@ export function ReviewsSection() {
       
       <div className="relative z-10 flex flex-col items-center text-center px-4 mb-2 max-w-[800px]">
         <SectionLabel className="mb-3 shadow-sm bg-[#FCE7C4] text-[#C99026] hover:scale-105 transition-transform duration-300">
-          Review Section
+          {content.label}
         </SectionLabel>
         <h2 className="text-3xl md:text-[48px] font-black tracking-tight text-[#0f1a2c] leading-[1.15]">
-          What the <span className="text-[#fe9800]">Clients</span> Say
+          <HighlightedText text={content.heading} />
         </h2>
       </div>
 
@@ -296,14 +267,14 @@ export function ReviewsSection() {
         
         
         <div ref={gridRef} className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 w-full max-w-[1100px] mx-auto z-20">
-          {reviewsData.map((review, idx) => {
+          {reviews.map((review, idx) => {
             const isMiddle = idx === 1;
             const zIndexClass = isMiddle
                 ? "z-23"
                 : idx === 2
                     ? "z-22"
                     : "z-21";
-            return (<div key={review.id} className="relative h-[360px] md:h-[340px] lg:h-[360px]">
+            return (<div key={idx} className="relative h-[360px] md:h-[340px] lg:h-[360px]">
                 <div ref={cardRefs[idx]} className={cn("absolute inset-0 w-full h-full", zIndexClass)} style={{ willChange: "transform, opacity", transform: "translate3d(0,0,0)", backfaceVisibility: "hidden" }}>
                   <div ref={floatRefs[idx]} className="w-full h-full" style={{ willChange: "transform", transform: "translate3d(0,0,0)", backfaceVisibility: "hidden" }}>
                     <ReviewCard review={review}/>
@@ -351,7 +322,7 @@ export function ReviewsSection() {
     </div>);
 }
 function ReviewCard({ review }: {
-    review: Review;
+    review: ReviewItem;
 }) {
     return (<div className={cn("bg-white border border-[#EBEFF5] rounded-[32px] p-6 sm:p-8 lg:p-10 shadow-[0_8px_30px_rgb(15,26,44,0.04)]", "hover:shadow-[0_24px_50px_rgba(15,26,44,0.08)]", "transition-shadow duration-300 ease-out cursor-pointer flex flex-col justify-between h-full w-full")}>
       
