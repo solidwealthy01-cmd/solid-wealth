@@ -37,6 +37,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         { url: absoluteUrl("/research"), lastModified: now, changeFrequency: "monthly", priority: 0.8 },
         { url: absoluteUrl("/blog"), lastModified: now, changeFrequency: "daily", priority: 0.8 },
         { url: absoluteUrl("/news"), lastModified: now, changeFrequency: "hourly", priority: 0.8 },
+        { url: absoluteUrl("/privacy-policy"), lastModified: now, changeFrequency: "yearly", priority: 0.4 },
     ];
 
     const calculatorRoutes: MetadataRoute.Sitemap = CALCULATORS.map((calculator) => ({

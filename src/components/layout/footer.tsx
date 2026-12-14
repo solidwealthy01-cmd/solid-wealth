@@ -63,7 +63,12 @@ export function Footer({ content }: { content: NavigationContent }) {
             {beforeCopyright}
             {afterCopyright.length > 0 && <><span className="text-blue-500 ml-1">&copy;</span>{afterCopyright.join("©")}</>}
           </p>
-          <p>All rights reserved</p>
+          <div className="flex items-center gap-4">
+            <Link href="/privacy-policy" className="text-slate-400 hover:text-white transition-colors">
+              Privacy Policy
+            </Link>
+            <span>All rights reserved</span>
+          </div>
         </div>
       </div>
     </footer>);

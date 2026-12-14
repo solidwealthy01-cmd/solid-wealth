@@ -155,6 +155,7 @@ export const DEFAULT_NAVIGATION: NavigationContent = {
         { label: "Calculators", href: "/calculators" },
         { label: "Mutual Funds", href: "/#mutual-funds" },
         { label: "Blogs", href: "/blog" },
+        { label: "Privacy Policy", href: "/privacy-policy" },
     ],
     social: {
         linkedin: "https://www.linkedin.com/company/solid-wealth/?originalSubdomain=in",
