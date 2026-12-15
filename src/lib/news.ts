@@ -76,6 +76,7 @@ export function newsListUrl({ category, search, page = 1, pageSize = NEWS_PAGE_S
 
 // A failed list request shows an empty state rather than breaking the page.
 export async function getNewsPage(query: NewsQuery = {}): Promise<NewsPage> {
+    if (!API_BASE_URL && typeof window === "undefined") return EMPTY_PAGE;
     try {
         const res = await fetch(newsListUrl(query), { next: { revalidate: REVALIDATE_SECONDS } });
         // DRF answers an out-of-range page with 404; treat it as "no more news".
@@ -90,6 +91,7 @@ export async function getNewsPage(query: NewsQuery = {}): Promise<NewsPage> {
 // null means the article does not exist (or is hidden). Any other failure
 // throws, so a cached copy of the page is kept instead of replaced by an error.
 export async function getNewsArticle(slug: string): Promise<NewsArticle | null> {
+    if (!API_BASE_URL && typeof window === "undefined") return null;
     const res = await fetch(`${API_BASE_URL}/api/news/${encodeURIComponent(slug)}/`, {
         next: { revalidate: REVALIDATE_SECONDS },
     });
@@ -99,6 +101,7 @@ export async function getNewsArticle(slug: string): Promise<NewsArticle | null> 
 }
 
 export async function getNewsCategories(): Promise<NewsCategoryCount[]> {
+    if (!API_BASE_URL && typeof window === "undefined") return [];
     try {
         const res = await fetch(`${API_BASE_URL}/api/news/categories/`, {
             next: { revalidate: REVALIDATE_SECONDS },

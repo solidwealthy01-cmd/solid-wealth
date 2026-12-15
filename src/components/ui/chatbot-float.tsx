@@ -1,10 +1,21 @@
 "use client";
 import Script from 'next/script';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useSyncExternalStore } from 'react';
 import { X, Send, Loader2, Bot, User } from 'lucide-react';
 import { API_BASE_URL } from '@/lib/api-config';
 
-const LottiePlayer = 'lottie-player' as any;
+const LottiePlayer = 'lottie-player' as React.ElementType;
+
+interface KatexWindow extends Window {
+    katex?: unknown;
+    renderMathInElement?: (
+        el: HTMLElement,
+        options: {
+            delimiters: Array<{ left: string; right: string; display: boolean }>;
+            throwOnError: boolean;
+        }
+    ) => void;
+}
 
 interface ChatMessage {
     id: string;
@@ -12,6 +23,13 @@ interface ChatMessage {
     content: string;
     isTyping?: boolean;
 }
+function subscribeResize(callback: () => void) {
+    window.addEventListener('resize', callback);
+    return () => window.removeEventListener('resize', callback);
+}
+const getIsDesktop = () => window.innerWidth >= 768;
+const getServerIsDesktop = () => false;
+
 export function ChatbotFloat() {
     const [isOpen, setIsOpen] = useState(false);
     const [messages, setMessages] = useState<ChatMessage[]>([
@@ -29,7 +47,7 @@ export function ChatbotFloat() {
     const [katexLoaded, setKatexLoaded] = useState(false);
     const [dimensions, setDimensions] = useState({ width: 400, height: 550 });
     const [isResizing, setIsResizing] = useState(false);
-    const [isDesktop, setIsDesktop] = useState(false);
+    const isDesktop = useSyncExternalStore(subscribeResize, getIsDesktop, getServerIsDesktop);
     const resizeRef = useRef<{
         active: boolean;
         direction: 'n' | 'w' | 'nw';
@@ -38,14 +56,6 @@ export function ChatbotFloat() {
         startW: number;
         startH: number;
     } | null>(null);
-    useEffect(() => {
-        setIsDesktop(window.innerWidth >= 768);
-        const handleResize = () => {
-            setIsDesktop(window.innerWidth >= 768);
-        };
-        window.addEventListener('resize', handleResize);
-        return () => window.removeEventListener('resize', handleResize);
-    }, []);
     const handleResizeStart = (e: React.PointerEvent, direction: 'n' | 'w' | 'nw') => {
         e.preventDefault();
         setIsResizing(true);
@@ -216,7 +226,8 @@ export function ChatbotFloat() {
             document.head.appendChild(link);
         }
         const loadKatex = async () => {
-            if ((window as any).katex && (window as any).renderMathInElement) {
+            const win = window as KatexWindow;
+            if (win.katex && win.renderMathInElement) {
                 setKatexLoaded(true);
                 return;
             }
@@ -230,10 +241,10 @@ export function ChatbotFloat() {
                 });
             };
             try {
-                if (!(window as any).katex) {
+                if (!win.katex) {
                     await loadScript('https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js');
                 }
-                if (!(window as any).renderMathInElement) {
+                if (!win.renderMathInElement) {
                     await loadScript('https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js');
                 }
                 setKatexLoaded(true);
@@ -245,10 +256,12 @@ export function ChatbotFloat() {
         loadKatex();
     }, [isOpen]);
     useEffect(() => {
-        if (katexLoaded && chatContainerRef.current && (window as any).renderMathInElement) {
+        const win = window as KatexWindow;
+        if (katexLoaded && chatContainerRef.current && win.renderMathInElement) {
             const timer = setTimeout(() => {
                 try {
-                    (window as any).renderMathInElement(chatContainerRef.current, {
+                    if (!chatContainerRef.current || !win.renderMathInElement) return;
+                    win.renderMathInElement(chatContainerRef.current, {
                         delimiters: [
                             { left: '$$', right: '$$', display: true },
                             { left: '$', right: '$', display: false },
@@ -276,7 +289,7 @@ export function ChatbotFloat() {
         setIsLoading(true);
         setMessages(prev => [...prev, { id: 'temp-loading', role: 'bot', content: '', isTyping: true }]);
         try {
-            const payload: any = { message: userMessage };
+            const payload: { message: string; session_id?: string } = { message: userMessage };
             if (sessionId) {
                 payload.session_id = sessionId;
             }

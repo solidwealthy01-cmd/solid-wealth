@@ -25,7 +25,7 @@ const ScrollStack = ({ children, className = '', itemDistance = 100, itemScale =
     const scrollerRef = useRef<HTMLDivElement>(null);
     const stackCompletedRef = useRef(false);
     const animationFrameRef = useRef<number | null>(null);
-    const lenisRef = useRef<any>(null);
+    const lenisRef = useRef<Lenis | null>(null);
     const cardsRef = useRef<HTMLElement[]>([]);
     const lastTransformsRef = useRef(new Map());
     const isUpdatingRef = useRef(false);

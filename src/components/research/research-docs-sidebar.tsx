@@ -75,15 +75,21 @@ export function ResearchDocsSidebar({
     return initial;
   });
 
-  // Auto-expand when route changes
-  useEffect(() => {
+  const [prevLevelId, setPrevLevelId] = useState(currentLevelId);
+  const [prevModuleId, setPrevModuleId] = useState(currentModuleId);
+
+  if (currentLevelId !== prevLevelId) {
+    setPrevLevelId(currentLevelId);
     if (currentLevelId) {
       setExpandedLevels((prev) => ({ ...prev, [currentLevelId]: true }));
     }
+  }
+  if (currentModuleId !== prevModuleId) {
+    setPrevModuleId(currentModuleId);
     if (currentModuleId) {
       setExpandedModules((prev) => ({ ...prev, [currentModuleId]: true }));
     }
-  }, [currentLevelId, currentModuleId]);
+  }
 
   const toggleLevel = (levelId: string) => {
     setExpandedLevels((prev) => ({

@@ -264,9 +264,20 @@ export async function fetchNewsApiEverything(options: NewsApiOptions = {}): Prom
       return { status: "error", totalResults: 0, stories: [] };
     }
 
-    const stories: MarketStory[] = data.articles
-      .filter((art: any) => art.title && art.title !== "[Removed]")
-      .map((art: any, idx: number) => {
+interface RawNewsApiArticle {
+  title?: string;
+  description?: string;
+  content?: string;
+  url?: string;
+  urlToImage?: string;
+  author?: string;
+  publishedAt?: string;
+  source?: { name?: string };
+}
+
+    const stories: MarketStory[] = (data.articles as RawNewsApiArticle[])
+      .filter((art): art is RawNewsApiArticle & { title: string } => Boolean(art.title && art.title !== "[Removed]"))
+      .map((art, idx: number) => {
         let title = art.title.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
         if (title.includes(" - ")) {
           title = title.split(" - ")[0];
@@ -284,7 +295,7 @@ export async function fetchNewsApiEverything(options: NewsApiOptions = {}): Prom
           title: title.trim(),
           summary: description.trim(),
           source: art.source?.name || "Financial Wire",
-          url: art.url,
+          url: art.url || "#",
           image: art.urlToImage || undefined,
           author: art.author || undefined,
           publishedAt: art.publishedAt || new Date().toISOString(),
@@ -327,13 +338,21 @@ export async function getLiveMarketNews(options: NewsApiOptions = {}): Promise<M
       const res = await fetch(`https://api.marketaux.com/v1/news/all?api_token=${marketauxKey}&countries=in&filter_entities=true&limit=10`);
       if (res.ok) {
         const json = await res.json();
+        interface RawMarketauxItem {
+          title?: string;
+          description?: string;
+          snippet?: string;
+          source?: string;
+          url?: string;
+          published_at?: string;
+        }
         if (Array.isArray(json?.data) && json.data.length > 0) {
-          return json.data.map((item: any, idx: number) => {
+          return (json.data as RawMarketauxItem[]).map((item, idx: number) => {
             const { sentiment, label } = analyzeSentiment(item.title || "");
             const { category, tag } = determineCategory(item.title || "");
             return {
               id: `marketaux-${idx}`,
-              title: item.title,
+              title: item.title || "Market Update",
               summary: item.description || item.snippet || "Financial commentary and market update.",
               source: item.source || "Marketaux",
               url: item.url || "#",

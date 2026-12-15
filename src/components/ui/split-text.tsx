@@ -11,8 +11,8 @@ interface SplitTextProps {
     duration?: number;
     ease?: string;
     splitType?: "chars" | "words";
-    from?: Record<string, any>;
-    to?: Record<string, any>;
+    from?: gsap.TweenVars;
+    to?: gsap.TweenVars;
     threshold?: number;
     rootMargin?: string;
     textAlign?: "left" | "center" | "right" | "justify";
@@ -29,19 +29,19 @@ export function SplitText({ text, className = "", delay = 50, duration = 1.25, e
         onCompleteRef.current = onLetterAnimationComplete;
     }, [onLetterAnimationComplete]);
     useEffect(() => {
-        if (typeof window !== "undefined") {
-            if (document.fonts && document.fonts.status === "loaded") {
-                setFontsLoaded(true);
-            }
-            else if (document.fonts) {
-                document.fonts.ready.then(() => {
-                    setFontsLoaded(true);
-                });
-            }
-            else {
-                setFontsLoaded(true);
-            }
+        let cancelled = false;
+        const markLoaded = () => {
+            if (!cancelled) setFontsLoaded(true);
+        };
+        if (typeof window !== "undefined" && document.fonts) {
+            document.fonts.ready.then(markLoaded);
         }
+        else {
+            Promise.resolve().then(markLoaded);
+        }
+        return () => {
+            cancelled = true;
+        };
     }, []);
     useGSAP(() => {
         if (!ref.current || !text || !fontsLoaded)
@@ -95,7 +95,8 @@ export function SplitText({ text, className = "", delay = 50, duration = 1.25, e
         willChange: "transform, opacity",
     };
     const items = splitType === "words" ? text.split(" ") : text.split("");
-    return (<Tag ref={ref as any} style={style} className={`split-parent ${className}`}>
+    const Component = Tag as React.ElementType;
+    return (<Component ref={ref} style={style} className={`split-parent ${className}`}>
       {items.map((item, index) => {
             if (splitType === "chars" && item === " ") {
                 return (<span key={index} className="inline-block">
@@ -107,6 +108,6 @@ export function SplitText({ text, className = "", delay = 50, duration = 1.25, e
             {splitType === "words" && index < items.length - 1 ? "\u00A0" : ""}
           </span>);
         })}
-    </Tag>);
+    </Component>);
 }
 export default SplitText;

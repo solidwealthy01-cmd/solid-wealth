@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
 
     // Specific asset/symbol filter
     if (symbol) {
-      const aliasMap: Record<string, any> = {
+      const aliasMap: Record<string, unknown> = {
         nifty: data.indices.nifty_50,
         nifty50: data.indices.nifty_50,
         "^nsei": data.indices.nifty_50,

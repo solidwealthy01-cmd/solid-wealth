@@ -1,7 +1,7 @@
 "use client";
 import Script from "next/script";
 
-const LottiePlayer = "lottie-player" as any;
+const LottiePlayer = "lottie-player" as React.ElementType;
 
 export default function Loading() {
     return (<div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-white">

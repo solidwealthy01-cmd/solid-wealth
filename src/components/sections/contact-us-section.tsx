@@ -52,7 +52,7 @@ export function ContactUsSection({ content }: { content: ContactContent }) {
             return;
         setIsLoading(true);
         try {
-            const requestBody: any = {
+            const requestBody: Record<string, unknown> = {
                 name: name.trim(),
                 email: email.trim(),
                 source: knownSource,

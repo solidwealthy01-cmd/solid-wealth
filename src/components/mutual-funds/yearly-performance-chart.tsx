@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useMounted } from "@/hooks/use-mounted";
 import {
   BarChart,
   Bar,
@@ -30,10 +31,7 @@ export function YearlyPerformanceChart({
   benchmarkName,
   categoryName,
 }: YearlyPerformanceChartProps) {
-  const [mounted, setMounted] = React.useState(false);
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useMounted();
 
   return (
     <div className="flex flex-col rounded-2xl border border-[#e5e7eb] bg-white p-6 shadow-sm">
@@ -66,7 +64,7 @@ export function YearlyPerformanceChart({
             />
             <ReferenceLine y={0} stroke="#94a3b8" strokeWidth={1.5} />
             <Tooltip
-              formatter={(val: any, name: any) => {
+              formatter={(val, name) => {
                 if (val === null || val === undefined) return ["-", String(name ?? "")];
                 return [`${Number(val) > 0 ? "+" : ""}${Number(val).toFixed(2)}%`, String(name ?? "")];
               }}

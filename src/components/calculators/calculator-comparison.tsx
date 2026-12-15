@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo } from "react";
+import { useMounted } from "@/hooks/use-mounted";
 import { cn } from "@/lib/utils";
 import {
   TrendingUp,
@@ -247,7 +248,6 @@ function calculateStrategyTrajectory(strategy: StrategyConfig) {
   const monthlyRate = r / 12;
 
   let currentInvested = 0;
-  let currentValue = 0;
 
   if (type === "lumpsum" || type === "fd") {
     currentInvested = initialInvestment;
@@ -309,10 +309,7 @@ function calculateStrategyTrajectory(strategy: StrategyConfig) {
 }
 
 export function CalculatorComparisonView() {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useMounted();
 
   const [viewMode, setViewMode] = useState<"compare" | "combined">("combined");
   const [strategies, setStrategies] = useState<StrategyConfig[]>([
@@ -437,11 +434,11 @@ export function CalculatorComparisonView() {
   // Combined chart data across all years
   const maxYears = Math.max(...strategies.map((s) => s.years), 1);
   const chartData = useMemo(() => {
-    const data: any[] = [];
+    const data: Array<Record<string, string | number | null>> = [];
     for (let y = 1; y <= maxYears; y++) {
       let cumulativeCombinedValue = 0;
       let cumulativeCombinedInvested = 0;
-      const row: any = { year: `Year ${y}` };
+      const row: Record<string, string | number | null> = { year: `Year ${y}` };
 
       computedStrategies.forEach((s) => {
         const point = s.yearlyData.find((d) => d.year === y);
@@ -946,9 +943,10 @@ export function CalculatorComparisonView() {
                     }}
                   />
                   <Tooltip
-                    formatter={(value: any, name: any) => {
-                      const strat = computedStrategies.find((s) => s.id === name.replace("val_", ""));
-                      return [`₹${formatINR(Number(value))}`, strat?.title || name];
+                    formatter={(value, name) => {
+                      const label = String(name ?? "");
+                      const strat = computedStrategies.find((s) => s.id === label.replace("val_", ""));
+                      return [`₹${formatINR(Number(value ?? 0))}`, strat?.title || label];
                     }}
                     contentStyle={{
                       backgroundColor: "#ffffff",
@@ -998,9 +996,10 @@ export function CalculatorComparisonView() {
                     }}
                   />
                   <Tooltip
-                    formatter={(value: any, name: any) => {
-                      const strat = computedStrategies.find((s) => s.id === name.replace("val_", ""));
-                      return [`₹${formatINR(Number(value))}`, strat?.title || name];
+                    formatter={(value, name) => {
+                      const label = String(name ?? "");
+                      const strat = computedStrategies.find((s) => s.id === label.replace("val_", ""));
+                      return [`₹${formatINR(Number(value ?? 0))}`, strat?.title || label];
                     }}
                   />
                   <Legend

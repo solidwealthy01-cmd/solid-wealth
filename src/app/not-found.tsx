@@ -4,7 +4,7 @@ import Script from "next/script";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-const LottiePlayer = "lottie-player" as any;
+const LottiePlayer = "lottie-player" as React.ElementType;
 
 export default function NotFound() {
     return (<div className="flex flex-col items-center justify-center min-h-[calc(100vh-72px)] px-4 text-center bg-white pb-20 pt-10">
@@ -19,7 +19,7 @@ export default function NotFound() {
           Page Not Found
         </h1>
         <p className="text-gray-500 max-w-md mx-auto mb-10 text-base md:text-lg">
-          Oops! The financial page you're looking for seems to have vanished into thin air. Let's get you back on track.
+          Oops! The financial page you&apos;re looking for seems to have vanished into thin air. Let&apos;s get you back on track.
         </p>
 
         <Link href="/">

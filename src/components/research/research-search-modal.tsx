@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
+import { useMounted } from "@/hooks/use-mounted";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Search, X, BookOpen, Layers, ArrowRight, CornerDownLeft } from "lucide-react";
@@ -27,11 +28,7 @@ type ResearchSearchModalProps = {
 
 export function ResearchSearchModal({ isOpen, onClose }: ResearchSearchModalProps) {
   const [query, setQuery] = useState("");
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useMounted();
 
   // Pre-index all searchable topics and modules
   const allSearchItems: SearchResult[] = useMemo(() => {

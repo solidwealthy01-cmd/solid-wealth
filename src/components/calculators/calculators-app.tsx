@@ -1,5 +1,6 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
+import { useMounted } from "@/hooks/use-mounted";
 import { cn } from "@/lib/utils";
 import {
   Calculator,
@@ -87,9 +88,20 @@ interface AnalysisData {
   };
 }
 
-const InputSlider = ({ label, value, min, max, step = 1, onChange, prefix = "", suffix = "" }: any) => {
+interface InputSliderProps {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  onChange: (val: number) => void;
+  prefix?: string;
+  suffix?: string;
+}
+
+const InputSlider = ({ label, value, min, max, step = 1, onChange, prefix = "", suffix = "" }: InputSliderProps) => {
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value === "" ? "" : Number(e.target.value);
+    const val = e.target.value === "" ? 0 : Number(e.target.value);
     onChange(val);
   };
 
@@ -135,11 +147,45 @@ const InputSlider = ({ label, value, min, max, step = 1, onChange, prefix = "", 
   );
 };
 
-const ChartRenderer = ({ type, val1, val2, label1, label2, totalLabel, totalValue, subtext }: any) => {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+interface CustomTooltipProps {
+  active?: boolean;
+  payload?: Array<{ color?: string; name?: string; value?: number }>;
+  label?: string;
+}
+
+const CustomTooltip = ({ active, payload, label }: CustomTooltipProps) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="bg-white p-3 rounded-xl shadow-xl border border-gray-100 text-sm min-w-[200px]">
+        <p className="font-bold text-[#1a2332] mb-3 border-b border-gray-100 pb-2">{label}</p>
+        {payload.map((entry, index) => (
+          <div key={index} className="flex justify-between items-center gap-6 mb-2">
+            <span style={{ color: entry.color }} className="font-medium flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color }}></span>
+              {entry.name}
+            </span>
+            <span className="font-bold text-[#1a2332]">₹{(entry.value ?? 0).toLocaleString('en-IN')}</span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  return null;
+};
+
+interface ChartRendererProps {
+  type: string;
+  val1: number;
+  val2: number;
+  label1: string;
+  label2: string;
+  totalLabel: string;
+  totalValue: number | string;
+  subtext?: string;
+}
+
+const ChartRenderer = ({ type, val1, val2, label1, label2, totalLabel, totalValue, subtext }: ChartRendererProps) => {
+  const mounted = useMounted();
 
   const steps = 15;
   const chartData = Array.from({ length: steps }).map((_, i) => {
@@ -154,32 +200,12 @@ const ChartRenderer = ({ type, val1, val2, label1, label2, totalLabel, totalValu
     };
   });
 
-  const formatYAxis = (tickItem: any) => {
+  const formatYAxis = (tickItem: number) => {
     if (tickItem === 0) return "0";
     if (tickItem >= 10000000) return `₹${(tickItem / 10000000).toFixed(1)}Cr`;
     if (tickItem >= 100000) return `₹${(tickItem / 100000).toFixed(1)}L`;
     if (tickItem >= 1000) return `₹${(tickItem / 1000).toFixed(1)}K`;
     return `₹${tickItem}`;
-  };
-
-  const CustomTooltip = ({ active, payload, label }: any) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="bg-white p-3 rounded-xl shadow-xl border border-gray-100 text-sm min-w-[200px]">
-          <p className="font-bold text-[#1a2332] mb-3 border-b border-gray-100 pb-2">{label}</p>
-          {payload.map((entry: any, index: number) => (
-            <div key={index} className="flex justify-between items-center gap-6 mb-2">
-              <span style={{ color: entry.color }} className="font-medium flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color }}></span>
-                {entry.name}
-              </span>
-              <span className="font-bold text-[#1a2332]">₹{entry.value.toLocaleString('en-IN')}</span>
-            </div>
-          ))}
-        </div>
-      );
-    }
-    return null;
   };
 
   if (type === 'bar') {
@@ -331,6 +357,64 @@ const ChartRenderer = ({ type, val1, val2, label1, label2, totalLabel, totalValu
   );
 };
 
+interface CalcItem {
+  id: string;
+  label: string;
+  icon: React.ElementType;
+  Component: React.ComponentType<CalcSubProps>;
+}
+
+interface CalcSubProps {
+  activeCalc: CalcItem;
+  calculatorsList: CalcItem[];
+  setActiveCalcId: (id: string) => void;
+}
+
+interface ResultRow {
+  label: string;
+  value: string | number;
+  highlight?: boolean;
+  isCurrency?: boolean;
+  suffix?: string;
+}
+
+interface ReportInputRow {
+  label: string;
+  value: string | number;
+  isCurrency?: boolean;
+  suffix?: string;
+}
+
+interface CalculatorLayoutProps {
+  inputs: React.ReactNode;
+  reportInputs: ReportInputRow[];
+  val1: number;
+  val2: number;
+  label1: string;
+  label2: string;
+  totalLabel: string;
+  totalValue: number | string;
+  subtext?: string;
+  results: ResultRow[];
+  activeCalc: CalcItem;
+  calculatorsList: CalcItem[];
+  setActiveCalcId: (id: string) => void;
+  analysisData: AnalysisData;
+}
+
+interface PdfWindow extends Window {
+  htmlToImage?: {
+    toPng: (node: HTMLElement, options?: { pixelRatio?: number }) => Promise<string>;
+  };
+  jspdf?: {
+    jsPDF: new (options: { orientation: string; unit: string; format: [number, number] }) => {
+      addPage: (format: [number, number], orientation: string) => void;
+      addImage: (img: string, format: string, x: number, y: number, w: number, h: number) => void;
+      save: (filename: string) => void;
+    };
+  };
+}
+
 const CalculatorLayout = ({
   inputs,
   reportInputs,
@@ -346,7 +430,7 @@ const CalculatorLayout = ({
   calculatorsList,
   setActiveCalcId,
   analysisData
-}: any) => {
+}: CalculatorLayoutProps) => {
   const [chartType, setChartType] = useState("pie");
   const [showPreview, setShowPreview] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -365,13 +449,14 @@ const CalculatorLayout = ({
           return;
         }
 
+        const win = window as PdfWindow;
         const loadScript = (src: string) => {
           return new Promise((resolve, reject) => {
             const existingScript = document.querySelector(`script[src="${src}"]`);
             if (existingScript) {
               const isLoaded =
-                (src.includes("html-to-image") && (window as any).htmlToImage) ||
-                (src.includes("jspdf") && (window as any).jspdf);
+                (src.includes("html-to-image") && win.htmlToImage) ||
+                (src.includes("jspdf") && win.jspdf);
               if (isLoaded) return resolve(true);
               existingScript.addEventListener("load", resolve);
               existingScript.addEventListener("error", reject);
@@ -386,15 +471,19 @@ const CalculatorLayout = ({
         };
 
         await Promise.all([
-          !(window as any).htmlToImage
+          !win.htmlToImage
             ? loadScript("https://unpkg.com/html-to-image@1.11.11/dist/html-to-image.js")
             : Promise.resolve(),
-          !(window as any).jspdf
+          !win.jspdf
             ? loadScript("https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js")
             : Promise.resolve()
         ]);
 
-        const { jsPDF } = (window as any).jspdf;
+        if (!win.jspdf || !win.htmlToImage) {
+          throw new Error("PDF libraries failed to load");
+        }
+
+        const { jsPDF } = win.jspdf;
         const pdf = new jsPDF({
           orientation: "portrait",
           unit: "px",
@@ -402,12 +491,12 @@ const CalculatorLayout = ({
         });
 
         // Capture Page 1 (Executive Summary)
-        const img1 = await (window as any).htmlToImage.toPng(page1, { pixelRatio: 2 });
+        const img1 = await win.htmlToImage.toPng(page1, { pixelRatio: 2 });
         pdf.addImage(img1, "PNG", 0, 0, 794, 1123);
 
         // Capture Page 2 (Detailed Calculation Analysis)
         if (page2) {
-          const img2 = await (window as any).htmlToImage.toPng(page2, { pixelRatio: 2 });
+          const img2 = await win.htmlToImage.toPng(page2, { pixelRatio: 2 });
           pdf.addPage([794, 1123], "portrait");
           pdf.addImage(img2, "PNG", 0, 0, 794, 1123);
         }
@@ -443,7 +532,7 @@ const CalculatorLayout = ({
             <div className="space-y-6">{inputs}</div>
 
             <div className="mt-8 space-y-3">
-              {results.map((r: any, i: number) => (
+              {results.map((r, i: number) => (
                 <div
                   key={i}
                   className={cn(
@@ -550,8 +639,8 @@ const CalculatorLayout = ({
             <h3 className="font-bold text-[#1a2332] text-lg mb-6">Explore Other Financial Calculators</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-4">
               {calculatorsList
-                .filter((c: any) => c.id !== activeCalc.id)
-                .map((calc: any) => (
+                .filter((c) => c.id !== activeCalc.id)
+                .map((calc) => (
                   <button
                     key={calc.id}
                     onClick={() => setActiveCalcId(calc.id)}
@@ -631,7 +720,7 @@ const CalculatorLayout = ({
               <Layers size={14} className="text-[#fe9800]" /> Key Analytical Metrics & Ratios
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {analysisData.kpis.map((kpi: any, idx: number) => (
+              {analysisData.kpis.map((kpi, idx: number) => (
                 <div
                   key={idx}
                   className={cn(
@@ -669,7 +758,7 @@ const CalculatorLayout = ({
             <div className="mb-6">
               <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Parameters & Substituted Values</h4>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {analysisData.variables.map((v: any, idx: number) => (
+                {analysisData.variables.map((v, idx: number) => (
                   <div key={idx} className="bg-white p-3.5 rounded-xl border border-orange-100 flex flex-col justify-between">
                     <span className="text-xs text-gray-400 font-medium">{v.label}</span>
                     <div className="flex items-baseline gap-2 mt-1">
@@ -720,7 +809,7 @@ const CalculatorLayout = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50">
-                    {analysisData.scheduleRows.map((row: any[], rIdx: number) => (
+                    {analysisData.scheduleRows.map((row, rIdx: number) => (
                       <tr
                         key={rIdx}
                         className={cn(
@@ -728,7 +817,7 @@ const CalculatorLayout = ({
                           rIdx === analysisData.scheduleRows.length - 1 ? "bg-orange-50/40 font-bold" : ""
                         )}
                       >
-                        {row.map((cell: any, cIdx: number) => (
+                        {row.map((cell, cIdx: number) => (
                           <td
                             key={cIdx}
                             className={cn(
@@ -776,7 +865,7 @@ const CalculatorLayout = ({
           </div>
           <p className="mb-6 leading-relaxed text-gray-600">{analysisData.aboutContent.description}</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-4 border-t border-gray-100">
-            {analysisData.aboutContent.keyPoints.map((pt: any, i: number) => (
+            {analysisData.aboutContent.keyPoints.map((pt, i: number) => (
               <div key={i} className="space-y-1.5">
                 <h4 className="font-bold text-[#1a2332] text-sm flex items-center gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#fe9800]"></span>
@@ -872,7 +961,7 @@ const CalculatorLayout = ({
                         <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">Input Parameters</h3>
                         <div className="space-y-3">
                           {reportInputs &&
-                            reportInputs.map((r: any, i: number) => (
+                            reportInputs.map((r, i: number) => (
                               <div key={i} className="flex justify-between items-center py-2 border-b border-gray-50">
                                 <span className="text-gray-600 font-medium text-sm">{r.label}</span>
                                 <span className="font-bold text-[#1a2332] text-base">
@@ -889,7 +978,7 @@ const CalculatorLayout = ({
                       <div className="flex-1">
                         <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">Calculation Results</h3>
                         <div className="space-y-3">
-                          {results.map((r: any, i: number) => (
+                          {results.map((r, i: number) => (
                             <div
                               key={i}
                               className={cn(
@@ -1044,7 +1133,7 @@ const CalculatorLayout = ({
 
                         {/* Variables Grid */}
                         <div className="grid grid-cols-3 gap-2 bg-white/80 p-2 rounded-lg border border-orange-50 text-[10px] mb-2">
-                          {analysisData.variables.slice(0, 3).map((v: any, idx: number) => (
+                          {analysisData.variables.slice(0, 3).map((v, idx: number) => (
                             <div key={idx} className="truncate">
                               <span className="font-bold text-[#fe9800]">{v.symbol}</span> ={" "}
                               <span className="font-semibold text-gray-800">{v.value}</span>{" "}
@@ -1073,7 +1162,7 @@ const CalculatorLayout = ({
 
                       {/* 4 Analytical KPI Cards */}
                       <div className="grid grid-cols-4 gap-2 mb-2.5">
-                        {analysisData.kpis.slice(0, 4).map((kpi: any, idx: number) => (
+                        {analysisData.kpis.slice(0, 4).map((kpi, idx: number) => (
                           <div
                             key={idx}
                             className={cn(
@@ -1116,7 +1205,7 @@ const CalculatorLayout = ({
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-gray-50 text-[10px]">
-                            {analysisData.scheduleRows.slice(0, 5).map((row: any[], rIdx: number) => (
+                            {analysisData.scheduleRows.slice(0, 5).map((row, rIdx: number) => (
                               <tr
                                 key={rIdx}
                                 className={cn(
@@ -1124,7 +1213,7 @@ const CalculatorLayout = ({
                                   rIdx === analysisData.scheduleRows.slice(0, 5).length - 1 ? "font-bold text-gray-900" : ""
                                 )}
                               >
-                                {row.map((cell: any, cIdx: number) => (
+                                {row.map((cell, cIdx: number) => (
                                   <td
                                     key={cIdx}
                                     className={cn(
@@ -1173,7 +1262,7 @@ const CalculatorLayout = ({
 };
 
 // 1. EMI CALCULATOR
-const EMICalculator = (props: any) => {
+const EMICalculator = (props: CalcSubProps) => {
   const [loanAmount, setLoanAmount] = useState(5000000);
   const [rate, setRate] = useState(8.5);
   const [years, setYears] = useState(20);
@@ -1287,7 +1376,7 @@ const EMICalculator = (props: any) => {
 };
 
 // 2. SIP CALCULATOR
-const SIPCalculator = (props: any) => {
+const SIPCalculator = (props: CalcSubProps) => {
   const [monthly, setMonthly] = useState(25000);
   const [rate, setRate] = useState(12);
   const [years, setYears] = useState(10);
@@ -1396,7 +1485,7 @@ const SIPCalculator = (props: any) => {
 };
 
 // 3. LUMPSUM CALCULATOR
-const LumpsumCalculator = (props: any) => {
+const LumpsumCalculator = (props: CalcSubProps) => {
   const [lumpsum, setLumpsum] = useState(100000);
   const [rate, setRate] = useState(12);
   const [years, setYears] = useState(10);
@@ -1498,7 +1587,7 @@ const LumpsumCalculator = (props: any) => {
 };
 
 // 4. SWP CALCULATOR
-const SWPCalculator = (props: any) => {
+const SWPCalculator = (props: CalcSubProps) => {
   const [corpus, setCorpus] = useState(5000000);
   const [withdrawal, setWithdrawal] = useState(25000);
   const [rate, setRate] = useState(8);
@@ -1625,7 +1714,7 @@ const SWPCalculator = (props: any) => {
 };
 
 // 5. STEP-UP SIP CALCULATOR
-const StepUpSIPCalculator = (props: any) => {
+const StepUpSIPCalculator = (props: CalcSubProps) => {
   const [initialSip, setInitialSip] = useState(10000);
   const [stepUp, setStepUp] = useState(10);
   const [rate, setRate] = useState(12);
@@ -1757,7 +1846,7 @@ const StepUpSIPCalculator = (props: any) => {
 };
 
 // 6. GRATUITY CALCULATOR
-const GratuityCalculator = (props: any) => {
+const GratuityCalculator = (props: CalcSubProps) => {
   const [basicSalary, setBasicSalary] = useState(60000);
   const [tenureYears, setTenureYears] = useState(12);
 
@@ -1861,7 +1950,7 @@ const GratuityCalculator = (props: any) => {
 };
 
 // 7. INFLATION CALCULATOR
-const InflationCalculator = (props: any) => {
+const InflationCalculator = (props: CalcSubProps) => {
   const [currentCost, setCurrentCost] = useState(50000);
   const [inflationRate, setInflationRate] = useState(6);
   const [years, setYears] = useState(15);
@@ -1963,7 +2052,7 @@ const InflationCalculator = (props: any) => {
 };
 
 // 8. CAGR CALCULATOR
-const CAGRCalculator = (props: any) => {
+const CAGRCalculator = (props: CalcSubProps) => {
   const [initialValue, setInitialValue] = useState(100000);
   const [finalValue, setFinalValue] = useState(350000);
   const [years, setYears] = useState(5);

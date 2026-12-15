@@ -21,7 +21,7 @@ export interface MarketAsset {
   value: number | null;
   unit: "INR" | "USD" | "points";
   formatted: string;
-  details?: Record<string, any>;
+  details?: Record<string, unknown>;
 }
 
 export interface FilteredMarketResponse {

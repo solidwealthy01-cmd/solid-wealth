@@ -159,9 +159,18 @@ async function fetchNewsApiItems(): Promise<NewsItem[]> {
         const data = await res.json();
         if (data.status !== "ok" || !Array.isArray(data.articles)) return [];
 
-        return data.articles
-            .filter((art: any) => art.title && art.title !== "[Removed]")
-            .map((art: any) => {
+        interface RawFeedArticle {
+            title?: string;
+            description?: string;
+            content?: string;
+            url?: string;
+            publishedAt?: string;
+            urlToImage?: string;
+            source?: { name?: string };
+        }
+        return (data.articles as RawFeedArticle[])
+            .filter((art): art is RawFeedArticle & { title: string } => Boolean(art.title && art.title !== "[Removed]"))
+            .map((art) => {
                 let cat: BlogCategory = "news";
                 const lower = (art.title + " " + (art.description || "")).toLowerCase();
                 if (lower.includes("bond") || lower.includes("debt") || lower.includes("yield")) cat = "funds";
@@ -172,7 +181,7 @@ async function fetchNewsApiItems(): Promise<NewsItem[]> {
                 const cleanTitle = art.title.split(" - ")[0].trim();
                 return {
                     title: cleanTitle,
-                    link: art.url,
+                    link: art.url || "#",
                     summary: (art.description || art.content || "").trim(),
                     publishedAt: art.publishedAt || null,
                     source: art.source?.name || "NewsAPI Wire",

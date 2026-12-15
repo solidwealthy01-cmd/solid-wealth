@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo } from "react";
+import { useMounted } from "@/hooks/use-mounted";
 import { cn } from "@/lib/utils";
 import {
   TrendingUp,
@@ -63,7 +64,7 @@ const STREAM_TYPE_INFO: Record<
   {
     label: string;
     badgeBg: string;
-    icon: any;
+    icon: React.ElementType;
     desc: string;
   }
 > = {
@@ -190,10 +191,7 @@ const PRESET_PORTFOLIOS: {
 ];
 
 export function PortfolioJourneyCalculator() {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useMounted();
 
   const [initialCorpus, setInitialCorpus] = useState<number>(0);
   const [streams, setStreams] = useState<PortfolioStream[]>(PRESET_PORTFOLIOS[0].streams);
@@ -876,11 +874,12 @@ export function PortfolioJourneyCalculator() {
                       }}
                     />
                     <Tooltip
-                      formatter={(value: any, name: any) => {
-                        if (name === "portfolioValue") return [`₹${formatINR(Number(value))}`, "Portfolio Value"];
-                        if (name === "cumulativeInvested") return [`₹${formatINR(Number(value))}`, "Total Invested"];
-                        if (name === "cumulativeWithdrawn") return [`₹${formatINR(Number(value))}`, "Total Withdrawn"];
-                        return [`₹${formatINR(Number(value))}`, name];
+                      formatter={(value, name) => {
+                        const label = String(name ?? "");
+                        if (label === "portfolioValue") return [`₹${formatINR(Number(value ?? 0))}`, "Portfolio Value"];
+                        if (label === "cumulativeInvested") return [`₹${formatINR(Number(value ?? 0))}`, "Total Invested"];
+                        if (label === "cumulativeWithdrawn") return [`₹${formatINR(Number(value ?? 0))}`, "Total Withdrawn"];
+                        return [`₹${formatINR(Number(value ?? 0))}`, label];
                       }}
                       contentStyle={{
                         backgroundColor: "#ffffff",

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useMounted } from "@/hooks/use-mounted";
 import {
   Area,
   AreaChart,
@@ -53,10 +54,7 @@ function monthEnds(data: NavGrowthChartProps["data"]) {
 }
 
 export function NavGrowthChart({ data }: NavGrowthChartProps) {
-  const [mounted, setMounted] = React.useState(false);
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useMounted();
 
   if (!mounted || data.length < 2) {
     return <div className="h-[300px] w-full min-w-0 rounded-2xl bg-gray-50/50 animate-pulse" />;

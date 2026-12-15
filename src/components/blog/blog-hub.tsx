@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useMounted } from "@/hooks/use-mounted";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -39,7 +40,7 @@ const CATEGORIES = [
 // Published posts and admin-written news are loaded on the server and passed in.
 export function BlogHub({ articles, adminNews }: { articles: BlogArticle[]; adminNews: FeedArticle[] }) {
   const router = useRouter();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
@@ -51,14 +52,13 @@ export function BlogHub({ articles, adminNews }: { articles: BlogArticle[]; admi
 
   // Latest market news briefs from the SolidWealth backend (/api/news/)
   const [marketStories, setMarketStories] = useState<NewsArticle[]>([]);
-  const [loadingNews, setLoadingNews] = useState(false);
+  const [loadingNews, setLoadingNews] = useState(true);
   const [showNewsWire, setShowNewsWire] = useState(true);
   const [newsTopicFilter, setNewsTopicFilter] = useState("all");
 
   // Admin-written news is mixed in by date, pinned items first; if the
   // backend cannot be reached the admin items still show.
-  const loadNews = async (category?: NewsCategory) => {
-    setLoadingNews(true);
+  const fetchNews = async (category?: NewsCategory) => {
     const own = filterNews(adminNews, { category });
     let backend: NewsArticle[] = [];
     let isLastPage = true;
@@ -77,9 +77,12 @@ export function BlogHub({ articles, adminNews }: { articles: BlogArticle[]; admi
     }
   };
 
-  useEffect(() => {
-    setMounted(true);
+  const loadNews = (category?: NewsCategory) => {
+    setLoadingNews(true);
+    void fetchNews(category);
+  };
 
+  useEffect(() => {
     // Fetch Live MF Data
     const loadMfData = async () => {
       setLoadingMf(true);
@@ -98,8 +101,9 @@ export function BlogHub({ articles, adminNews }: { articles: BlogArticle[]; admi
       }
     };
 
-    loadMfData();
-    loadNews();
+    void loadMfData();
+    void fetchNews();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Filter articles based on Category, Search Query, and Topic Tag
@@ -409,7 +413,7 @@ export function BlogHub({ articles, adminNews }: { articles: BlogArticle[]; admi
                   </span>
                 </div>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  Real-time Net Asset Values (NAV) and annualized returns for India's leading open-ended schemes.
+                  Real-time Net Asset Values (NAV) and annualized returns for India&apos;s leading open-ended schemes.
                 </p>
               </div>
               <Link

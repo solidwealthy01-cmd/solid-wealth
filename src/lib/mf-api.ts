@@ -165,7 +165,7 @@ export async function searchMutualFunds(query: string): Promise<SchemeSearchItem
     const data = await res.json();
     if (!Array.isArray(data)) return [];
 
-    return data.slice(0, 10).map((item: any) => ({
+    return (data as Array<{ schemeCode: string | number; schemeName: string }>).slice(0, 10).map((item) => ({
       schemeCode: Number(item.schemeCode),
       schemeName: item.schemeName,
     }));

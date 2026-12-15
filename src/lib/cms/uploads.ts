@@ -14,12 +14,13 @@ import { blobAccess, usesBlobStorage } from "@/lib/cms/store";
 
 // Resolved at call time, and marked for the build's file tracer to skip: the
 // folder holds runtime data, not code the server needs to ship with.
-function uploadDir(): string {
-    return process.env.CMS_UPLOAD_DIR || path.join(/*turbopackIgnore: true*/ process.cwd(), ".data", "uploads");
+function defaultUploadDir(): string {
+    return path.join(process.cwd(), ".data", "uploads");
 }
 
 function uploadPath(name: string): string {
-    return path.join(/*turbopackIgnore: true*/ uploadDir(), name);
+    const customDir = process.env.CMS_UPLOAD_DIR;
+    return customDir ? path.join(/*turbopackIgnore: true*/ customDir, name) : path.join(defaultUploadDir(), name);
 }
 
 // Under the 4.5 MB request limit of Vercel functions.
@@ -67,7 +68,7 @@ export async function saveUpload(file: File): Promise<string> {
         });
         return `/media/${name}`;
     }
-    await fs.mkdir(uploadDir(), { recursive: true });
+    await fs.mkdir(process.env.CMS_UPLOAD_DIR || defaultUploadDir(), { recursive: true });
     await fs.writeFile(uploadPath(name), bytes, { flag: "wx" });
     return `/media/${name}`;
 }

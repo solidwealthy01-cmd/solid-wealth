@@ -2,6 +2,7 @@
 
 import React from "react";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
+import { useMounted } from "@/hooks/use-mounted";
 
 interface MarketCapProps {
   distribution: {
@@ -20,10 +21,7 @@ const COLORS = [
 ];
 
 export function MarketCapDonut({ distribution }: MarketCapProps) {
-  const [mounted, setMounted] = React.useState(false);
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useMounted();
 
   const data = [
     { name: "Large Cap", value: distribution.largeCap, color: "#2563eb" },
@@ -45,7 +43,7 @@ export function MarketCapDonut({ distribution }: MarketCapProps) {
             <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
               <PieChart>
                 <Tooltip
-                  formatter={(val: any) => [`${Number(val).toFixed(2)}%`, "Allocation"]}
+                  formatter={(val) => [`${Number(val ?? 0).toFixed(2)}%`, "Allocation"]}
                   contentStyle={{
                     backgroundColor: "rgba(255, 255, 255, 0.95)",
                     borderRadius: "10px",
