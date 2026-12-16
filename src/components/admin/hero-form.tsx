@@ -25,9 +25,8 @@ const GROUPS: { title: string; description?: string; fields: FieldSpec[] }[] = [
     {
         title: "Headline",
         fields: [
-            { name: "eyebrow", label: "Small line above the headline" },
-            { name: "headlineLead", label: "Headline" },
-            { name: "headlineHighlight", label: "Highlighted ending", hint: "Shown in the orange gradient right after the headline.", optional: true },
+            { name: "headlineLead", label: "Headline, first line", hint: "Shown in the orange gradient." },
+            { name: "headlineHighlight", label: "Headline, second line", hint: "Shown in dark brown under the first line.", optional: true },
             { name: "subtext", label: "Text under the headline", multiline: true },
         ],
     },
@@ -42,26 +41,25 @@ const GROUPS: { title: string; description?: string; fields: FieldSpec[] }[] = [
     },
     {
         title: "Floating cards",
-        description: "The two example cards on the right of the hero.",
+        description: "Example figures on the cards around the phone.",
         fields: [
-            { name: "sipCard.label", label: "Light card — label" },
-            { name: "sipCard.amount", label: "Light card — amount" },
-            { name: "sipCard.caption", label: "Light card — caption" },
-            { name: "portfolioCard.label", label: "Dark card — label" },
-            { name: "portfolioCard.change", label: "Dark card — change", optional: true },
-            { name: "portfolioCard.value", label: "Dark card — value" },
-            { name: "portfolioCard.caption", label: "Dark card — caption" },
+            { name: "portfolioCard.label", label: "Portfolio card — label" },
+            { name: "portfolioCard.value", label: "Portfolio card — value" },
+            { name: "portfolioCard.change", label: "Portfolio card — change", optional: true },
+            { name: "sipCard.amount", label: "SIP pill — monthly amount" },
         ],
     },
     {
-        title: "Strip below the hero",
+        title: "Bottom of the hero",
         fields: [
-            { name: "strip.title", label: "Title" },
-            { name: "strip.text", label: "Text", multiline: true },
-            { name: "strip.disclaimer", label: "Disclaimer", multiline: true, optional: true },
+            { name: "strip.disclaimer", label: "Disclaimer", hint: "Shown after \"Example figures shown for illustration.\"", multiline: true, optional: true },
         ],
     },
 ];
+
+// Saved by the server action but not shown by the current hero design. They
+// are sent back unchanged so the saved content stays complete.
+const HIDDEN_FIELDS = ["eyebrow", "sipCard.label", "sipCard.caption", "portfolioCard.caption", "strip.title", "strip.text"];
 
 const inputClass =
     "mt-1 w-full rounded-lg border border-[#D9CBB6] bg-white px-3 py-2 text-sm outline-none focus:border-[#EE6A1A] focus:ring-2 focus:ring-[#EE6A1A]/20";
@@ -84,13 +82,16 @@ export function HeroForm({ hero }: { hero: HeroContent }) {
         <form onSubmit={onSubmit} className="mt-6 space-y-6">
             <div className="rounded-2xl bg-[#FFF4DD] p-6 text-[#3B1A0E]">
                 <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#B4560A]">Preview</p>
-                <p className="mt-3 text-xs font-extrabold uppercase tracking-[0.14em] text-[#B4560A]">{values.eyebrow}</p>
-                <p className="mt-2 text-3xl font-black leading-tight tracking-tight">
-                    {values.headlineLead}{" "}
-                    <span className="bg-gradient-to-br from-[#EE6A1A] to-[#FBA83A] bg-clip-text text-transparent">{values.headlineHighlight}</span>
+                <p className="mt-3 text-3xl font-black uppercase leading-tight tracking-tight">
+                    <span className="block bg-gradient-to-b from-[#FBA83A] to-[#C8541A] bg-clip-text text-transparent">{values.headlineLead}</span>
+                    <span className="block">{values.headlineHighlight}</span>
                 </p>
                 <p className="mt-2 max-w-prose text-sm text-[#5A3A2C]">{values.subtext}</p>
             </div>
+
+            {HIDDEN_FIELDS.map((name) => (
+                <input key={name} type="hidden" name={name} value={values[name] ?? ""} />
+            ))}
 
             {GROUPS.map((group) => (
                 <fieldset key={group.title} className="rounded-2xl border border-[#EADFCF] bg-white p-5">
