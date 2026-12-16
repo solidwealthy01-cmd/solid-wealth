@@ -10,7 +10,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { BlobPreconditionFailedError, get, put } from "@vercel/blob";
+import { BlobNotFoundError, BlobPreconditionFailedError, get, head, put } from "@vercel/blob";
 
 const DATA_DIR = process.env.CMS_DATA_DIR || path.join(/*turbopackIgnore: true*/ process.cwd(), ".data", "cms");
 
@@ -54,19 +54,30 @@ class StoreConflictError extends Error {}
 // site's built-in defaults. Outside a save, an unreadable store also gives
 // null (the page shows defaults rather than an error); inside a save it throws,
 // so a failed read can never be written back as "no content".
+async function currentVersion(name: string): Promise<string | null> {
+    try {
+        return (await head(blobFor(name))).etag;
+    }
+    catch (error) {
+        if (error instanceof BlobNotFoundError) return null;
+        throw error;
+    }
+}
+
 export async function readStore<T>(name: string): Promise<T | null> {
     checkName(name);
     const seen = versions.getStore();
     try {
         if (usesBlobStorage()) {
+            // In a save, the version comes from the Blob API, not the download:
+            // the CDN can label the file with its own ETag (W/"..." when it
+            // compresses it), which the write's version check never matches.
+            // Asked before the download, so a save landing in between makes the
+            // write fail and the save re-run, never the reverse.
+            if (seen) seen.set(name, await currentVersion(name));
             const result = await get(blobFor(name), { access: blobAccess(), useCache: false });
-            if (!result || result.statusCode !== 200) {
-                seen?.set(name, null);
-                return null;
-            }
-            const text = await new Response(result.stream).text();
-            seen?.set(name, result.blob.etag);
-            return JSON.parse(text) as T;
+            if (!result || result.statusCode !== 200) return null;
+            return JSON.parse(await new Response(result.stream).text()) as T;
         }
         const raw = await fs.readFile(fileFor(name), "utf8");
         return JSON.parse(raw) as T;
