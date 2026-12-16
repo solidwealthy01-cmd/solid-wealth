@@ -26,9 +26,31 @@
 @media (min-width: 768px) {
   .sw-hero { --stage-scale: 0.86; }
 }
+/* From 1024px up the whole hero is sized by one factor, --stage-scale: the
+   smaller of a width factor (--kw) and a height factor (--kh). Large screens
+   grow the layout; short screens shrink it so the buttons stay above the
+   fold. --kh is roughly viewport height / 905px, the height the design needs
+   down to the bottom of its buttons. */
+.sw-hero { --kw: 1; --kh: 1; }
 @media (min-width: 1024px) {
-  .sw-hero { --stage-scale: 1; padding-top: 120px; }
+  .sw-hero { --stage-scale: min(var(--kw), var(--kh)); }
 }
+@media (min-width: 1536px) { .sw-hero { --kw: 1.12; } } /* 2xl */
+@media (min-width: 1920px) { .sw-hero { --kw: 1.32; } } /* 3xl */
+@media (min-width: 2560px) { .sw-hero { --kw: 1.7; } }  /* 4xl */
+@media (min-width: 3400px) { .sw-hero { --kw: 2.2; } }
+
+@media (max-height: 639px) { .sw-hero { --kh: 0.66; } }
+@media (min-height: 640px) and (max-height: 719px) { .sw-hero { --kh: 0.7; } }
+@media (min-height: 720px) and (max-height: 799px) { .sw-hero { --kh: 0.8; } }
+@media (min-height: 800px) and (max-height: 879px) { .sw-hero { --kh: 0.88; } }
+@media (min-height: 880px) and (max-height: 959px) { .sw-hero { --kh: 0.97; } }
+@media (min-height: 960px) and (max-height: 1079px) { .sw-hero { --kh: 1.06; } }
+@media (min-height: 1080px) and (max-height: 1199px) { .sw-hero { --kh: 1.19; } }
+@media (min-height: 1200px) and (max-height: 1359px) { .sw-hero { --kh: 1.32; } }
+@media (min-height: 1360px) and (max-height: 1559px) { .sw-hero { --kh: 1.5; } }
+@media (min-height: 1560px) and (max-height: 1799px) { .sw-hero { --kh: 1.72; } }
+@media (min-height: 1800px) { .sw-hero { --kh: 2.2; } }
 
 .sw-hero-font { font-family: var(--font-montserrat), system-ui, sans-serif; }
 
@@ -243,6 +265,7 @@
   text-decoration: none;
   transition: translate 200ms cubic-bezier(0.2, 0, 0, 1), scale 120ms, box-shadow 200ms;
 }
+.sw-cta svg { width: 1.2em; height: 1.2em; flex-shrink: 0; }
 .sw-cta:hover { translate: 0 -2px; }
 .sw-cta:active { scale: 0.97; }
 .sw-cta:focus-visible { outline: 3px solid #fffdf4; outline-offset: 3px; }
@@ -315,6 +338,51 @@
 }
 @media (min-width: 640px) {
   .sw-hero-tab-face { border-radius: 72px 72px 0 0; }
+}
+
+.sw-hero-categories svg { width: 1.1em; height: 1.1em; flex-shrink: 0; }
+
+/* Desktop and up: everything follows --stage-scale (see the top of the file). */
+@media (min-width: 1024px) {
+  .sw-hero { padding-top: max(96px, calc(120px * var(--stage-scale))); }
+  .sw-hero-dome { bottom: calc(-120px * var(--stage-scale)); }
+  .sw-hero-copy {
+    max-width: calc(1240px * var(--stage-scale));
+    gap: calc(24px * var(--stage-scale));
+  }
+  .sw-hero-title { font-size: clamp(40px, 7.3vw, calc(108px * var(--stage-scale))); }
+  .sw-hero-copy p { font-size: max(16px, calc(19px * var(--stage-scale))); }
+  .sw-cta {
+    height: max(48px, calc(54px * var(--stage-scale)));
+    padding: 0 calc(28px * var(--stage-scale));
+    gap: calc(10px * var(--stage-scale));
+    border-radius: calc(16px * var(--stage-scale));
+    font-size: max(14px, calc(15px * var(--stage-scale)));
+  }
+  .sw-hero-categories {
+    max-width: calc(1240px * var(--stage-scale));
+    padding-top: calc(160px * var(--stage-scale));
+    gap: calc(24px * var(--stage-scale)) calc(40px * var(--stage-scale));
+    font-size: max(18px, calc(22px * var(--stage-scale)));
+  }
+  .sw-hero-tab {
+    margin-top: calc(64px * var(--stage-scale));
+    min-height: max(150px, calc(170px * var(--stage-scale)));
+  }
+  .sw-hero-tab-face { padding-top: calc(34px * var(--stage-scale)); }
+  .sw-hero-tab-face p {
+    font-size: max(12px, calc(12px * var(--stage-scale)));
+    line-height: 1.5;
+  }
+}
+/* The dome must stay wider than the screen so its sides never show. */
+@media (min-width: 1280px) {
+  .sw-hero-dome {
+    width: max(calc(2300px * var(--stage-scale)), 130vw);
+    height: calc(1700px * var(--stage-scale));
+    margin-left: 0;
+    translate: -50% 0;
+  }
 }
 
 /* Motion */
