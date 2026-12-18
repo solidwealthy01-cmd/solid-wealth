@@ -500,7 +500,8 @@
   60% { z-index: 1; }
   100% { opacity: 1; translate: 0 0; scale: 1; z-index: var(--fz); }
 }
-@keyframes swRing { from { stroke-dasharray: 0 214; } to { stroke-dasharray: 132 214; } }
+/* --ring is the filled length set from the admin progress value. */
+@keyframes swRing { from { stroke-dasharray: 0 214; } to { stroke-dasharray: var(--ring, 132 214); } }
 @keyframes swBar { from { scale: 1 0; } to { scale: 1 1; } }
 
 .sw-rise { animation: swRise 650ms cubic-bezier(0.2, 0, 0, 1) both; }

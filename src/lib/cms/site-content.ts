@@ -87,7 +87,3 @@ export function saveSection<K extends SectionKey>(key: K, value: SectionMap[K]):
         });
     });
 }
-
-export function saveHero(hero: HeroContent): Promise<void> {
-    return saveSection("hero", hero);
-}
