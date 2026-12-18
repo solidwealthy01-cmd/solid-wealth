@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { FormState } from "@/app/admin/actions";
 import { requireAdmin } from "@/lib/cms/auth";
+import { HERO_GOAL_TONES, HERO_ICONS, HERO_LIMITS, type HeroContent } from "@/lib/cms/hero";
 import { REVIEW_COLORS, type ContactContent, type FeaturesContent, type LinkItem, type NavigationContent, type ReviewsContent } from "@/lib/cms/sections";
 import { type SectionKey, type SectionMap, saveSection } from "@/lib/cms/site-content";
 import { saveFailedMessage } from "@/lib/cms/store";
@@ -41,6 +42,23 @@ class Reader {
         if (items.length < min) this.errors[key] = min === 1 ? "Add at least one." : `Needs at least ${min}.`;
         if (items.length > max) this.errors[key] = `Use at most ${max}.`;
         return items.slice(0, max);
+    }
+
+    // A whole number in [min, max]. Out of range or not a number is an error.
+    int(value: unknown, key: string, min: number, max: number): number {
+        const n = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : NaN;
+        if (!Number.isInteger(n) || n < min || n > max) {
+            this.errors[key] = `Use a whole number from ${min} to ${max}.`;
+            return min;
+        }
+        return n;
+    }
+
+    // One of a fixed set of values.
+    choice<T extends string>(value: unknown, key: string, options: readonly { value: T }[]): T {
+        const match = options.find((o) => o.value === value);
+        if (!match) this.errors[key] = "Pick one of the options.";
+        return (match ?? options[0]).value;
     }
 
     lines(value: unknown, key: string, maxItems: number, maxLength: number): string[] {
@@ -89,6 +107,72 @@ async function save<K extends SectionKey>(key: K, value: SectionMap[K], errors: 
 }
 
 const UNREADABLE: FormState = { status: "error", message: "The form data was unreadable. Reload the page and try again." };
+
+export async function saveHeroAction(_prev: FormState, formData: FormData): Promise<FormState> {
+    await requireAdmin();
+    const raw = await readPayload(formData);
+    if (!raw) return UNREADABLE;
+    const r = new Reader();
+    const primary = obj(raw.primaryCta);
+    const secondary = obj(raw.secondaryCta);
+    const portfolio = obj(raw.portfolioCard);
+    const sip = obj(raw.sipCard);
+    const invested = obj(raw.investedCard);
+    const phone = obj(raw.phone);
+    const strip = obj(raw.strip);
+    const { bars, goals, categories } = HERO_LIMITS;
+    const value: HeroContent = {
+        headlineLead: r.text(raw.headlineLead, "headlineLead", 60),
+        headlineHighlight: r.text(raw.headlineHighlight, "headlineHighlight", 60, false),
+        subtext: r.text(raw.subtext, "subtext", 400),
+        primaryCta: { label: r.text(primary.label, "primaryCta.label", 40), href: r.href(primary.href, "primaryCta.href") },
+        secondaryCta: { label: r.text(secondary.label, "secondaryCta.label", 40), href: r.href(secondary.href, "secondaryCta.href") },
+        portfolioCard: {
+            label: r.text(portfolio.label, "portfolioCard.label", 30),
+            value: r.text(portfolio.value, "portfolioCard.value", 16),
+            change: r.text(portfolio.change, "portfolioCard.change", 12, false),
+        },
+        sipCard: {
+            amount: r.text(sip.amount, "sipCard.amount", 14),
+            period: r.text(sip.period, "sipCard.period", 12, false),
+            tag: r.text(sip.tag, "sipCard.tag", 8, false),
+        },
+        investedCard: {
+            label: r.text(invested.label, "investedCard.label", 24),
+            value: r.text(invested.value, "investedCard.value", 14),
+            bars: r.list(invested.bars, "investedCard.bars", bars.min, bars.max)
+                .map((bar, i) => r.int(bar, `investedCard.bars.${i}`, bars.low, bars.high)),
+        },
+        gainChip: r.text(raw.gainChip, "gainChip", 14, false),
+        phone: {
+            badge: r.text(phone.badge, "phone.badge", 16),
+            heading: r.text(phone.heading, "phone.heading", 22),
+            progress: r.int(phone.progress, "phone.progress", 0, 100),
+            amount: r.text(phone.amount, "phone.amount", 12),
+            amountCaption: r.text(phone.amountCaption, "phone.amountCaption", 20),
+            goals: r.list(phone.goals, "phone.goals", goals.min, goals.max).map((item, i) => {
+                const goal = obj(item);
+                return {
+                    name: r.text(goal.name, `phone.goals.${i}.name`, 20),
+                    status: r.text(goal.status, `phone.goals.${i}.status`, 14),
+                    tone: r.choice(goal.tone, `phone.goals.${i}.tone`, HERO_GOAL_TONES),
+                };
+            }),
+        },
+        categories: r.list(raw.categories, "categories", categories.min, categories.max).map((item, i) => {
+            const category = obj(item);
+            return {
+                label: r.text(category.label, `categories.${i}.label`, 24),
+                icon: r.choice(category.icon, `categories.${i}.icon`, HERO_ICONS),
+            };
+        }),
+        strip: {
+            note: r.text(strip.note, "strip.note", 120, false),
+            disclaimer: r.text(strip.disclaimer, "strip.disclaimer", 300, false),
+        },
+    };
+    return save("hero", value, r.errors, [["/"]], "Saved. The homepage hero now shows the new content.");
+}
 
 export async function saveFeaturesAction(_prev: FormState, formData: FormData): Promise<FormState> {
     await requireAdmin();
