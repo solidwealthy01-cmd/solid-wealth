@@ -375,6 +375,16 @@
     line-height: 1.5;
   }
 }
+/* Clear the navbar, which grows at 3xl (100px tall), 4xl (116px) and 5xl (140px). */
+@media (min-width: 1920px) {
+  .sw-hero { padding-top: max(112px, calc(120px * var(--stage-scale))); }
+}
+@media (min-width: 2560px) {
+  .sw-hero { padding-top: max(130px, calc(120px * var(--stage-scale))); }
+}
+@media (min-width: 3400px) {
+  .sw-hero { padding-top: max(158px, calc(120px * var(--stage-scale))); }
+}
 /* The dome must stay wider than the screen so its sides never show. */
 @media (min-width: 1280px) {
   .sw-hero-dome {
@@ -383,6 +393,103 @@
     margin-left: 0;
     translate: -50% 0;
   }
+}
+
+/* Grid that shows only around the mouse (HeroGridGlow sets --mx/--my).
+   Sits above the dome and below the phone, cards and text. */
+.sw-hero-grid {
+  --mx: -999px;
+  --my: -999px;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 450ms cubic-bezier(0.2, 0, 0, 1);
+  background-image:
+    linear-gradient(to right, rgba(180, 86, 10, 0.28) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(180, 86, 10, 0.28) 1px, transparent 1px);
+  background-size: 44px 44px;
+  background-position: center top;
+  -webkit-mask-image: radial-gradient(circle 240px at var(--mx) var(--my), #000 0%, rgba(0, 0, 0, 0.6) 30%, rgba(0, 0, 0, 0.2) 65%, transparent 100%);
+  mask-image: radial-gradient(circle 240px at var(--mx) var(--my), #000 0%, rgba(0, 0, 0, 0.6) 30%, rgba(0, 0, 0, 0.2) 65%, transparent 100%);
+}
+.sw-hero-grid[data-active] { opacity: 1; }
+@media (min-width: 1920px) {
+  .sw-hero-grid { background-size: 56px 56px; }
+}
+
+/* Let the mouse reach the cards behind the headline block's empty sides. */
+.sw-hero-copy { pointer-events: none; }
+.sw-hero-copy > * { pointer-events: auto; }
+
+/* Button shine and arrow nudge */
+.sw-cta { position: relative; overflow: hidden; }
+.sw-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.4) 50%, transparent 70%);
+  translate: -120% 0;
+}
+.sw-cta svg { transition: translate 250ms cubic-bezier(0.2, 0, 0, 1); }
+
+/* Hover effects, for mice and trackpads only so taps never leave them stuck.
+   The cards' entrance animation holds translate and scale, so these move
+   them with transform instead. */
+@media (hover: hover) {
+  .sw-cta:hover::after { translate: 120% 0; transition: translate 700ms cubic-bezier(0.2, 0, 0, 1); }
+  .sw-cta-primary:hover svg { translate: 4px 0; }
+  .sw-cta-primary:hover { box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), inset 0 -3px 0 rgba(160, 60, 10, 0.35), 0 22px 38px -12px rgba(200, 84, 26, 0.85); }
+  .sw-cta-secondary:hover { box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.18), inset 0 -3px 0 rgba(0, 0, 0, 0.35), 0 22px 38px -12px rgba(60, 20, 5, 0.8); }
+
+  .sw-float,
+  .sw-phone {
+    transition: transform 450ms cubic-bezier(0.2, 0, 0, 1), box-shadow 450ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .sw-card-portfolio:hover {
+    transform: rotate(-6deg) translateY(-12px);
+    box-shadow: 0 36px 60px -20px rgba(120, 50, 10, 0.45);
+  }
+  .sw-card-sip:hover {
+    transform: rotate(3deg) translateY(-10px) scale(1.04);
+    box-shadow: 0 28px 48px -16px rgba(120, 50, 10, 0.5);
+  }
+  .sw-card-invested:hover {
+    transform: rotate(4deg) translateY(-12px);
+    box-shadow: 0 40px 70px -22px rgba(120, 50, 10, 0.5);
+  }
+  .sw-card-gain:hover {
+    transform: rotate(0deg) translateY(-8px) scale(1.08);
+    box-shadow: 0 20px 32px -12px rgba(21, 128, 61, 0.45);
+  }
+  .sw-phone:hover {
+    transform: translateY(-8px);
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.24), 0 56px 90px -30px rgba(60, 20, 5, 0.7);
+  }
+
+  .sw-goal-row {
+    transition: transform 250ms cubic-bezier(0.2, 0, 0, 1), box-shadow 250ms, background-color 250ms;
+  }
+  .sw-goal-row:hover {
+    transform: translateX(5px);
+    background-color: #ffffff;
+    box-shadow: 0 10px 22px -8px rgba(120, 50, 10, 0.3);
+  }
+
+  .sw-bar { transition: transform 250ms cubic-bezier(0.2, 0, 0, 1), filter 250ms; }
+  .sw-card-invested:hover .sw-bar { filter: saturate(1.25) brightness(1.04); }
+  .sw-bar:hover { transform: translateY(-5px); }
+
+  .sw-hero-categories li {
+    cursor: default;
+    transition: transform 250ms cubic-bezier(0.2, 0, 0, 1), opacity 250ms;
+  }
+  .sw-hero-categories li svg { transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .sw-hero-categories:hover li { opacity: 0.6; }
+  .sw-hero-categories li:hover { opacity: 1; transform: translateY(-4px); }
+  .sw-hero-categories li:hover svg { transform: rotate(-10deg) scale(1.2); }
 }
 
 /* Motion */
