@@ -24,6 +24,13 @@
   --wealth-down: #b91c1c;
 }
 
+/* Large-screen tiers on top of Tailwind's 2xl (1536px). */
+@theme {
+  --breakpoint-3xl: 120rem; /* 1920px */
+  --breakpoint-4xl: 160rem; /* 2560px */
+  --breakpoint-5xl: 212.5rem; /* 3400px, 4K at 100% zoom */
+}
+
 @theme inline {
   --color-white: #FFFDF4;
   --color-wealth-bg: var(--wealth-bg);

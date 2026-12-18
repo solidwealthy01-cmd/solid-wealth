@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { Montserrat } from "next/font/google";
 import type { HeroContent } from "@/lib/cms/hero";
 import { cn } from "@/lib/utils";
+import { HeroGridGlow } from "./hero-grid-glow";
 import "./hero-section.css";
 
 const montserrat = Montserrat({
@@ -151,6 +152,8 @@ export function HeroSection({ hero }: { hero: HeroContent }) {
           </div>
         </div>
       </div>
+
+      <HeroGridGlow/>
 
       <ul aria-label="Fund types we cover" className="sw-hero-font sw-hero-categories sw-rise sw-d6">
         {categories.map((category) => (<li key={category.label} className="inline-flex items-center gap-2.5">
