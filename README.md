@@ -1,5 +1,5 @@
 # Solid Wealth
-
+ 
 Production-ready App Router landing page for Solidwealth, converted from a
 single HTML file into a modular Next.js project.
 
