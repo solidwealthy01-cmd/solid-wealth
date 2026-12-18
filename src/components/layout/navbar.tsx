@@ -164,41 +164,41 @@ export function Navbar({ navLinks }: { navLinks: LinkItem[] }) {
     };
     return (<header className={cn("fixed inset-x-0 z-50 flex justify-center transition-all duration-500 ease-out", isScrolled ? "top-2 px-2 sm:top-4 sm:px-6" : "top-0 px-0 bg-transparent")}>
       <div className={cn("w-full transition-all duration-500 ease-out flex flex-col justify-center relative", isScrolled
-            ? "max-w-[1050px] lg:max-w-[1280px] xl:max-w-[1360px] 2xl:max-w-[1440px] rounded-[16px] shadow-lg py-2.5 px-3.5 sm:py-3.5 sm:px-6 lg:px-8 bg-white/95 backdrop-blur-xl border border-gray-200"
-            : "max-w-full rounded-none py-3.5 px-4 sm:px-8 lg:px-10 xl:px-12 2xl:px-16 shadow-none bg-transparent border-b border-transparent")}>
-        <nav aria-label="Main navigation" className="flex h-[54px] w-full items-center justify-between sm:h-[62px]">
+            ? "max-w-[1050px] lg:max-w-[1280px] xl:max-w-[1360px] 2xl:max-w-[1440px] 3xl:max-w-[1760px] 4xl:max-w-[2300px] 5xl:max-w-[3100px] rounded-[16px] 4xl:rounded-[22px] 5xl:rounded-[28px] shadow-lg py-2.5 px-3.5 sm:py-3.5 sm:px-6 lg:px-8 3xl:px-10 4xl:px-14 5xl:px-20 bg-white/95 backdrop-blur-xl border border-gray-200"
+            : "max-w-full rounded-none py-3.5 px-4 sm:px-8 lg:px-10 xl:px-12 2xl:px-16 3xl:px-20 4xl:px-28 5xl:px-40 shadow-none bg-transparent border-b border-transparent")}>
+        <nav aria-label="Main navigation" className="flex h-[54px] w-full items-center justify-between sm:h-[62px] 3xl:h-[72px] 4xl:h-[88px] 5xl:h-[112px]">
           
-          <Link className={cn("flex min-w-0 items-center gap-2 whitespace-nowrap font-display font-extrabold tracking-normal text-[#ff8500] no-underline transition-all duration-500 hover:opacity-90", isScrolled ? "text-[19px] sm:text-xl" : "text-xl sm:text-[24px]")} style={{ fontFamily: "var(--font-righteous)" }} href="/" onClick={() => {
+          <Link className={cn("flex min-w-0 items-center gap-2 whitespace-nowrap font-display font-extrabold tracking-normal text-[#ff8500] no-underline transition-all duration-500 hover:opacity-90", isScrolled ? "text-[19px] sm:text-xl 3xl:text-[24px] 4xl:text-[30px] 5xl:text-[38px]" : "text-xl sm:text-[24px] 3xl:text-[28px] 4xl:text-[36px] 5xl:text-[46px]")} style={{ fontFamily: "var(--font-righteous)" }} href="/" onClick={() => {
             setIsMobileMenuOpen(false);
             setIsMobileResearchOpen(false);
           }}>
-            <Image src="/logo1.png" alt="Solid Wealth Logo" width={32} height={32} className={cn("inline-flex shrink-0 object-contain transition-all duration-500", isScrolled ? "size-6" : "size-7 sm:size-8")}/>
+            <Image src="/logo1.png" alt="Solid Wealth Logo" width={32} height={32} className={cn("inline-flex shrink-0 object-contain transition-all duration-500", isScrolled ? "size-6 3xl:size-8 4xl:size-10 5xl:size-12" : "size-7 sm:size-8 3xl:size-10 4xl:size-12 5xl:size-16")}/>
             Solid Wealth
           </Link>
 
           
-          <ul className="hidden items-center gap-3 xl:gap-[18px] 2xl:gap-[28px] xl:flex list-none m-0 p-0">
+          <ul className="hidden items-center gap-3 xl:gap-[18px] 2xl:gap-[28px] 3xl:gap-[36px] 4xl:gap-[48px] 5xl:gap-[64px] xl:flex list-none m-0 p-0">
             {navLinks.map((link) => {
             const isResearchLink = link.href === "/research";
             if (isResearchLink) {
                 return (<li className={cn("nav-item research-item relative", isResearchOpen && "active")} key={link.label} ref={researchItemRef} onMouseEnter={openResearchMenu} onMouseLeave={closeResearchMenu}>
-                    <Link aria-controls="research-mega-menu" aria-expanded={isResearchOpen} aria-haspopup="true" className={cn("nav-link nav-link-underline flex items-center gap-[6px] font-semibold transition-colors duration-200 text-[14px] 2xl:text-[15px] whitespace-nowrap py-1 no-underline", isResearchOpen || isLinkActive(link.href)
+                    <Link aria-controls="research-mega-menu" aria-expanded={isResearchOpen} aria-haspopup="true" className={cn("nav-link nav-link-underline flex items-center gap-[6px] font-semibold transition-colors duration-200 text-[14px] 2xl:text-[15px] 3xl:text-[17px] 4xl:text-[21px] 5xl:text-[27px] whitespace-nowrap py-1 no-underline", isResearchOpen || isLinkActive(link.href)
                         ? "active text-[#ff8500]"
                         : "text-[#475467] hover:text-[#ff8500]")} href="/research" onClick={() => setIsResearchOpen(false)}>
                       <span>{link.label}</span>
-                      <span className={cn("chevron inline-block w-[7px] h-[7px] border-r-[1.5px] border-b-[1.5px] border-current transition-transform duration-250 ease-in-out", isResearchOpen
+                      <span className={cn("chevron inline-block w-[7px] h-[7px] 4xl:w-[9px] 4xl:h-[9px] 5xl:w-[11px] 5xl:h-[11px] border-r-[1.5px] border-b-[1.5px] 4xl:border-r-2 4xl:border-b-2 border-current transition-transform duration-250 ease-in-out", isResearchOpen
                         ? "rotate-[225deg] mt-[4px]"
                         : "rotate-45 -mt-[4px]")}/>
                     </Link>
 
                     
-                      <div aria-hidden={!isResearchOpen} aria-label="Investment education" id="research-mega-menu" className={cn("mega-menu fixed left-0 right-0 z-50 hidden w-full border-y border-[#e8e8e8] bg-white shadow-[0_14px_28px_rgba(16,24,40,0.08)] transition-[opacity,transform,visibility] duration-200 ease-in-out xl:block", isScrolled ? "top-[88px]" : "top-[86px]", isResearchOpen
+                      <div aria-hidden={!isResearchOpen} aria-label="Investment education" id="research-mega-menu" className={cn("mega-menu fixed left-0 right-0 z-50 hidden w-full border-y border-[#e8e8e8] bg-white shadow-[0_14px_28px_rgba(16,24,40,0.08)] transition-[opacity,transform,visibility] duration-200 ease-in-out xl:block", isScrolled ? "top-[88px] 3xl:top-[98px] 4xl:top-[114px] 5xl:top-[138px]" : "top-[86px] 3xl:top-[96px] 4xl:top-[112px] 5xl:top-[136px]", isResearchOpen
                         ? "opacity-100 visible translate-y-0 pointer-events-auto"
                         : "opacity-0 invisible -translate-y-2 pointer-events-none")} onMouseEnter={openResearchMenu} onMouseLeave={closeResearchMenu} role="region">
-                      <div className="mega-inner w-[min(1100px,calc(100%-60px))] mx-auto grid grid-cols-1 md:grid-cols-[330px_1px_1fr_1px_1fr] gap-[28px] py-[30px]">
+                      <div className="mega-inner w-[min(1100px,calc(100%-60px))] 3xl:w-[min(1400px,calc(100%-80px))] 4xl:w-[min(1840px,calc(100%-120px))] 5xl:w-[min(2400px,calc(100%-160px))] mx-auto grid grid-cols-1 md:grid-cols-[330px_1px_1fr_1px_1fr] 3xl:grid-cols-[400px_1px_1fr_1px_1fr] 4xl:grid-cols-[520px_1px_1fr_1px_1fr] 5xl:grid-cols-[680px_1px_1fr_1px_1fr] gap-[28px] 3xl:gap-[36px] 4xl:gap-[48px] 5xl:gap-[64px] py-[30px] 3xl:py-[38px] 4xl:py-[52px] 5xl:py-[68px]">
                         
                         <div className="feature-panel pr-0 md:pr-[10px] pb-6 md:pb-0 border-b md:border-b-0 border-[#eeeeee]">
-                          <svg className="illustration w-[180px] h-[150px] mx-auto mb-[18px] block" viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg" fill="none">
+                          <svg className="illustration w-[180px] h-[150px] 3xl:w-[216px] 3xl:h-[180px] 4xl:w-[288px] 4xl:h-[240px] 5xl:w-[376px] 5xl:h-[312px] mx-auto mb-[18px] 4xl:mb-[26px] 5xl:mb-[34px] block" viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg" fill="none">
                             
                             <ellipse cx="110" cy="151" rx="78" ry="18" fill="#FFF1DE"/>
 
@@ -237,12 +237,12 @@ export function Navbar({ navLinks }: { navLinks: LinkItem[] }) {
                             <circle cx="205" cy="50" r="3" fill="#FF8A00"/>
                           </svg>
 
-                          <Link href="/research" className="feature-link inline-flex items-center gap-[8px] mb-[8px] text-[#101828] text-[14px] font-bold no-underline hover:text-[#ff8500] transition-colors duration-200" onClick={() => setIsResearchOpen(false)}>
+                          <Link href="/research" className="feature-link inline-flex items-center gap-[8px] mb-[8px] text-[#101828] text-[14px] 3xl:text-[16px] 4xl:text-[20px] 5xl:text-[26px] font-bold no-underline hover:text-[#ff8500] transition-colors duration-200" onClick={() => setIsResearchOpen(false)}>
                             Explore Investment Education
                             <span aria-hidden="true">→</span>
                           </Link>
 
-                          <p className="feature-description text-[#667085] text-[13px] leading-[1.6] m-0">
+                          <p className="feature-description text-[#667085] text-[13px] 3xl:text-[15px] 4xl:text-[18px] 5xl:text-[23px] leading-[1.6] m-0">
                             Follow all 8 learning levels, from investment foundations to a complete portfolio-planning capstone.
                           </p>
                         </div>
@@ -251,12 +251,12 @@ export function Navbar({ navLinks }: { navLinks: LinkItem[] }) {
                         <div className="divider hidden md:block w-[1px] bg-[#e8e8e8]"/>
 
                         
-                        <div className="menu-column flex flex-col gap-[24px]">
+                        <div className="menu-column flex flex-col gap-[24px] 4xl:gap-[34px] 5xl:gap-[44px]">
                           {column1Links.map((item) => (<Link key={item.title} href={item.href} className="menu-link group block no-underline" onClick={() => setIsResearchOpen(false)}>
-                              <h3 className="mb-[6px] text-[#182230] text-[14px] font-[650] transition-colors duration-200 group-hover:text-[#ff8500] m-0">
+                              <h3 className="mb-[6px] text-[#182230] text-[14px] 3xl:text-[16px] 4xl:text-[20px] 5xl:text-[26px] font-[650] transition-colors duration-200 group-hover:text-[#ff8500] m-0">
                                 {item.title}
                               </h3>
-                              <p className="text-[#98a2b3] text-[12.5px] leading-[1.5] m-0">
+                              <p className="text-[#98a2b3] text-[12.5px] 3xl:text-[14px] 4xl:text-[17px] 5xl:text-[22px] leading-[1.5] m-0">
                                 {item.description}
                               </p>
                             </Link>))}
@@ -266,12 +266,12 @@ export function Navbar({ navLinks }: { navLinks: LinkItem[] }) {
                         <div className="divider hidden md:block w-[1px] bg-[#e8e8e8]"/>
 
                         
-                        <div className="menu-column flex flex-col gap-[24px]">
+                        <div className="menu-column flex flex-col gap-[24px] 4xl:gap-[34px] 5xl:gap-[44px]">
                           {column2Links.map((item) => (<Link key={item.title} href={item.href} className="menu-link group block no-underline" onClick={() => setIsResearchOpen(false)}>
-                              <h3 className="mb-[6px] text-[#182230] text-[14px] font-[650] transition-colors duration-200 group-hover:text-[#ff8500] m-0">
+                              <h3 className="mb-[6px] text-[#182230] text-[14px] 3xl:text-[16px] 4xl:text-[20px] 5xl:text-[26px] font-[650] transition-colors duration-200 group-hover:text-[#ff8500] m-0">
                                 {item.title}
                               </h3>
-                              <p className="text-[#98a2b3] text-[12.5px] leading-[1.5] m-0">
+                              <p className="text-[#98a2b3] text-[12.5px] 3xl:text-[14px] 4xl:text-[17px] 5xl:text-[22px] leading-[1.5] m-0">
                                 {item.description}
                               </p>
                             </Link>))}
@@ -281,7 +281,7 @@ export function Navbar({ navLinks }: { navLinks: LinkItem[] }) {
                   </li>);
             }
             return (<li key={link.label} className="nav-item">
-                  <Link className={cn("nav-link nav-link-underline flex items-center gap-[6px] font-semibold transition-colors duration-200 text-[14px] 2xl:text-[15px] whitespace-nowrap no-underline py-1", isLinkActive(link.href)
+                  <Link className={cn("nav-link nav-link-underline flex items-center gap-[6px] font-semibold transition-colors duration-200 text-[14px] 2xl:text-[15px] 3xl:text-[17px] 4xl:text-[21px] 5xl:text-[27px] whitespace-nowrap no-underline py-1", isLinkActive(link.href)
                     ? "active text-[#ff8500]"
                     : "text-[#475467] hover:text-[#ff8500]")} href={link.href}>
                     {link.label}
@@ -294,7 +294,7 @@ export function Navbar({ navLinks }: { navLinks: LinkItem[] }) {
           <div className="flex items-center gap-3">
             <div className="hidden xl:block">
               <a href={appLinks.android} target="_blank" rel="noopener noreferrer" className="no-underline">
-                <Button aria-label="Get started with Solid Wealth" variant="black" className={cn("get-started rounded-full bg-[#050505] text-white font-semibold cursor-pointer border-0 transition-all duration-300 inline-flex items-center justify-center gap-2 shrink-0", isScrolled ? "h-10 px-5 text-sm" : "py-[12px] px-[22px] text-[14px]")}>
+                <Button aria-label="Get started with Solid Wealth" variant="black" className={cn("get-started rounded-full bg-[#050505] text-white font-semibold cursor-pointer border-0 transition-all duration-300 inline-flex items-center justify-center gap-2 shrink-0", isScrolled ? "h-10 px-5 text-sm 3xl:h-12 3xl:px-6 3xl:text-base 4xl:h-14 4xl:px-8 4xl:text-lg 5xl:h-[72px] 5xl:px-10 5xl:text-[23px]" : "py-[12px] px-[22px] text-[14px] 3xl:py-[14px] 3xl:px-[28px] 3xl:text-[16px] 4xl:py-[18px] 4xl:px-[34px] 4xl:text-[20px] 5xl:py-[22px] 5xl:px-[44px] 5xl:text-[26px]")}>
                   <span>Get Started</span>
                 </Button>
               </a>
