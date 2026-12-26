@@ -133,7 +133,7 @@ function survives(result: IncomePlanResult, leave: number): boolean {
 
 // Bisection on a monotone predicate. `ok(x)` must be true for small x and false
 // for large x; returns the largest x found for which it still holds.
-function largestWhere(ok: (x: number) => boolean, hi: number): number {
+export function largestWhere(ok: (x: number) => boolean, hi: number): number {
     let lo = 0;
     for (let i = 0; i < 60; i++) {
         const mid = (lo + hi) / 2;

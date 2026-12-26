@@ -136,6 +136,24 @@ export async function savePostAction(_prev: FormState, formData: FormData): Prom
         faqs,
     });
 
+    // Charts and figures are not editable in the panel yet. Keep each section's
+    // blocks with the section of the same heading, or failing that the section
+    // in the same position, so editing the text never drops them.
+    if (existing) {
+        const byHeading = new Map(existing.content.filter((s) => s.blocks?.length && s.heading).map((s) => [s.heading, s.blocks!]));
+        const used = new Set<number>();
+        content.forEach((section, i) => {
+            const match = byHeading.get(section.heading);
+            const fallback = existing.content[i];
+            const blocks = match ?? (fallback?.blocks?.length && !byHeading.has(fallback.heading) ? fallback.blocks : undefined);
+            if (!blocks) return;
+            const from = existing.content.findIndex((s) => s.blocks === blocks);
+            if (used.has(from)) return;
+            used.add(from);
+            section.blocks = blocks;
+        });
+    }
+
     const post: BlogArticle = {
         id: input.id,
         title: input.title,
@@ -152,6 +170,7 @@ export async function savePostAction(_prev: FormState, formData: FormData): Prom
         content,
         // Not editable in the panel yet; carried over so saving never drops it.
         ...(existing?.comparisonTable ? { comparisonTable: existing.comparisonTable } : {}),
+        ...(existing?.sources?.length ? { sources: existing.sources } : {}),
         ...(faqs.length > 0 ? { faqs } : {}),
         relatedPostIds,
         status: input.status as BlogArticle["status"],

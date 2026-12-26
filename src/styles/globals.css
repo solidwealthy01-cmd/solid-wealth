@@ -244,3 +244,30 @@ html {
   -ms-overflow-style: none !important;
   scrollbar-width: none !important;
 }
+
+/* Range sliders on the /income-plan planner: a slim track with an orange
+   thumb ringed in white. */
+.calc-range-planner::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #fe9800;
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 0 1px rgba(254, 152, 0, 0.7), 0 1px 3px rgba(15, 23, 42, 0.2);
+  cursor: pointer;
+}
+.calc-range-planner::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #fe9800;
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 0 1px rgba(254, 152, 0, 0.7), 0 1px 3px rgba(15, 23, 42, 0.2);
+  cursor: pointer;
+}
+.calc-range-planner:focus-visible {
+  outline: 2px solid #fe9800;
+  outline-offset: 4px;
+}

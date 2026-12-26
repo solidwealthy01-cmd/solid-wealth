@@ -1,4 +1,6 @@
 // Central Blog Content Store for Solid Wealth
+import type { PostBlock } from "@/lib/blog-blocks";
+import { RESEARCH_POSTS } from "@/lib/blog-research-posts";
 // Formatted in Groww style: Clean, layman-friendly, and packed with real financial knowledge.
 
 export interface BlogFAQ {
@@ -35,8 +37,12 @@ export interface BlogArticle {
     heading: string;
     body: string[];
     bullets?: string[];
+    /** Charts, stat tiles, checklists and so on, drawn after the text. See blog-blocks.ts. */
+    blocks?: PostBlock[];
   }[];
   comparisonTable?: ComparisonTable;
+  /** Where the post's facts and figures come from, shown at the foot of the post. */
+  sources?: string[];
   faqs?: BlogFAQ[];
   relatedPostIds: string[];
   // Set by the admin panel. Posts without a status are the original seeded
@@ -102,6 +108,8 @@ export const ALL_TOPIC_TAGS = [
 ];
 
 export const BLOG_ARTICLES: BlogArticle[] = [
+  // Newest first: the research posts with live charts.
+  ...RESEARCH_POSTS,
   {
     id: "how-corporate-bonds-work",
     title: "How Corporate Bonds Work: A Beginner’s Guide",

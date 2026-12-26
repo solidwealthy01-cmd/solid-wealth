@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useMounted } from "@/hooks/use-mounted";
 import { cn } from "@/lib/utils";
+import { Field, GroupTitle, Headline, Lead, NumberBox, ScenarioStrip, Segmented, Tiles, YearTable, duration, inr, inrAxis, useCalcStyles } from "@/components/calculators/calc-ui";
 import {
     MAX_INCOME_MONTHS,
     maxWithdrawal,
@@ -63,30 +64,6 @@ const EVERY_OPTIONS: { value: WithdrawalEvery; label: string; noun: string }[] =
     { value: 3, label: "Quarter", noun: "quarter" },
     { value: 12, label: "Year", noun: "year" },
 ];
-
-function inr(value: number): string {
-    const sign = value < 0 ? "-" : "";
-    const n = Math.abs(Math.round(value));
-    if (n >= 1e7) return `${sign}₹${(n / 1e7).toFixed(2)} crore`;
-    if (n >= 1e5) return `${sign}₹${(n / 1e5).toFixed(2)} lakh`;
-    return `${sign}₹${n.toLocaleString("en-IN")}`;
-}
-
-function inrShortAxis(value: number): string {
-    if (value >= 1e7) return `₹${(value / 1e7).toFixed(1)}Cr`;
-    if (value >= 1e5) return `₹${(value / 1e5).toFixed(1)}L`;
-    if (value >= 1e3) return `₹${(value / 1e3).toFixed(0)}K`;
-    return `₹${Math.round(value)}`;
-}
-
-function duration(months: number): string {
-    const years = Math.floor(months / 12);
-    const rest = months % 12;
-    const parts: string[] = [];
-    if (years) parts.push(`${years} ${years === 1 ? "year" : "years"}`);
-    if (rest) parts.push(`${rest} ${rest === 1 ? "month" : "months"}`);
-    return parts.join(" ") || "0 months";
-}
 
 function toInput(v: Values, mode: Mode): IncomePlanInput {
     return {
@@ -212,113 +189,11 @@ function compute(v: Values, mode: Mode): Outcome {
 }
 
 // ---------------------------------------------------------------------------
-// Inputs
-
-function NumberBox({
-    value,
-    onChange,
-    min,
-    max,
-    prefix,
-    suffix,
-    label,
-    id,
-    narrow,
-}: {
-    value: number;
-    onChange: (next: number) => void;
-    min: number;
-    max: number;
-    prefix?: string;
-    suffix?: string;
-    label: string;
-    id?: string;
-    narrow?: boolean;
-}) {
-    // Keeps what the person is typing as text, so clearing the box to type a new
-    // number does not snap to 0 mid-keystroke. The clamped number is committed
-    // on every valid keystroke and the text is tidied on blur.
-    const [draft, setDraft] = useState<string | null>(null);
-    const shown = draft ?? (prefix ? value.toLocaleString("en-IN") : String(value));
-    return (
-        <div className="flex items-center gap-1 rounded-lg border border-orange-100 bg-[#fff9eb] px-3 py-1.5 focus-within:border-[#fe9800]">
-            {prefix && <span className="text-sm font-bold text-[#fe9800]">{prefix}</span>}
-            <input
-                id={id}
-                aria-label={label}
-                inputMode="decimal"
-                value={shown}
-                onChange={(e) => {
-                    setDraft(e.target.value);
-                    const parsed = parseFloat(e.target.value.replace(/[^0-9.]/g, ""));
-                    onChange(Number.isNaN(parsed) ? min : Math.min(max, Math.max(min, parsed)));
-                }}
-                onBlur={() => setDraft(null)}
-                className={cn(
-                    "border-0 bg-transparent p-0 text-right text-sm font-bold text-[#fe9800] outline-none focus:ring-0",
-                    narrow ? "w-14" : "w-28",
-                )}
-            />
-            {suffix && <span className="text-sm font-bold text-[#fe9800]">{suffix}</span>}
-        </div>
-    );
-}
-
-function Field({
-    id,
-    label,
-    hint,
-    value,
-    onChange,
-    min,
-    max,
-    step,
-    prefix,
-    suffix,
-}: {
-    id: string;
-    label: string;
-    hint?: string;
-    value: number;
-    onChange: (next: number) => void;
-    min: number;
-    max: number;
-    step: number;
-    prefix?: string;
-    suffix?: string;
-}) {
-    return (
-        <div>
-            <div className="mb-2 flex items-start justify-between gap-3">
-                <label htmlFor={id} className="text-sm font-semibold text-gray-700">
-                    {label}
-                    {hint && <small className="block text-xs font-medium text-gray-400">{hint}</small>}
-                </label>
-                <NumberBox id={id} label={label} value={value} onChange={onChange} min={min} max={max * (prefix ? 10 : 1)} prefix={prefix} suffix={suffix} narrow={!prefix} />
-            </div>
-            <input
-                type="range"
-                aria-label={`${label} slider`}
-                min={min}
-                max={max}
-                step={step}
-                value={Math.min(value, max)}
-                onChange={(e) => onChange(Number(e.target.value))}
-                className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-gray-200 accent-[#fe9800]"
-            />
-        </div>
-    );
-}
-
-function GroupTitle({ children }: { children: ReactNode }) {
-    return <div className="border-t border-gray-100 pt-5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#fe9800] first:border-0 first:pt-0">{children}</div>;
-}
-
-// ---------------------------------------------------------------------------
 // Results
 
 function BalanceChart({ outcome }: { outcome: Outcome }) {
     const mounted = useMounted();
+    const t = useCalcStyles();
     const data = [
         { year: 0, balance: Math.round(outcome.startingLump) },
         ...outcome.run.rows.map((r) => ({ year: Math.round(r.year * 100) / 100, balance: Math.round(r.balance) })),
@@ -328,98 +203,62 @@ function BalanceChart({ outcome }: { outcome: Outcome }) {
     return (
         <div className="h-[240px] w-full min-w-0" role="img" aria-label="Balance over time">
             {mounted ? (
-                <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+                <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0} initialDimension={{ width: 520, height: 240 }}>
                     <AreaChart data={data} margin={{ top: 10, right: 8, left: -12, bottom: 0 }}>
                         <defs>
                             <linearGradient id="incomePlanFill" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="#fe9800" stopOpacity={0.35} />
-                                <stop offset="95%" stopColor="#fe9800" stopOpacity={0} />
+                                <stop offset="5%" stopColor={t.chart.primary} stopOpacity={t.chart.fillTop} />
+                                <stop offset="95%" stopColor={t.chart.primary} stopOpacity={0} />
                             </linearGradient>
                         </defs>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                        <XAxis dataKey="year" type="number" domain={[0, lastYear]} axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "#94a3b8" }} tickFormatter={(y: number) => (y === 0 ? "Today" : `Yr ${Math.round(y * 10) / 10}`)} dy={8} />
-                        <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "#94a3b8" }} tickFormatter={inrShortAxis} />
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={t.chart.grid} />
+                        <XAxis dataKey="year" type="number" domain={[0, lastYear]} axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: t.chart.tick }} tickFormatter={(y: number) => (y === 0 ? "Today" : `Yr ${Math.round(y * 10) / 10}`)} dy={8} />
+                        <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: t.chart.tick }} tickFormatter={inrAxis} />
                         <Tooltip
                             formatter={(value) => [inr(Number(value)), "Balance"]}
                             labelFormatter={(y) => (Number(y) === 0 ? "Today" : `Year ${y}`)}
-                            contentStyle={{ borderRadius: 12, border: "1px solid #f1f5f9", fontSize: 12 }}
+                            contentStyle={t.chart.tooltip}
+                            labelStyle={{ color: t.chart.tick }}
                         />
                         {deferYears > 0 && deferYears < lastYear && (
-                            <ReferenceLine x={deferYears} stroke="#b7791f" strokeDasharray="4 4" label={{ value: "Withdrawals start", position: "insideTopRight", fontSize: 10, fill: "#8a5a12" }} />
+                            <ReferenceLine x={deferYears} stroke={t.chart.markLine} strokeDasharray="4 4" label={{ value: "Withdrawals start", position: "insideTopRight", fontSize: 10, fill: t.chart.markText }} />
                         )}
-                        {outcome.ranOut && <ReferenceLine x={lastYear} stroke="#b4432f" strokeWidth={2} />}
-                        <Area type="monotone" dataKey="balance" stroke="#fe9800" strokeWidth={3} fill="url(#incomePlanFill)" />
+                        {outcome.ranOut && <ReferenceLine x={lastYear} stroke={t.chart.warnLine} strokeWidth={2} />}
+                        <Area type="monotone" dataKey="balance" stroke={t.chart.primary} strokeWidth={3} fill="url(#incomePlanFill)" />
                     </AreaChart>
                 </ResponsiveContainer>
             ) : (
-                <div className="h-full w-full animate-pulse rounded-xl bg-gray-50/60" />
+                <div className={t.skeleton} />
             )}
         </div>
     );
 }
 
 function ResultsPanel({ outcome }: { outcome: Outcome }) {
+    const t = useCalcStyles();
     return (
-        <div className="flex min-w-0 flex-col gap-6" aria-live="polite">
-            <div>
-                <p className="text-sm font-semibold text-gray-500">{outcome.headlineLabel}</p>
-                <p className={cn("text-4xl font-black leading-tight tabular-nums sm:text-5xl", outcome.headlineWarn ? "text-red-600" : "text-[#fe9800]")}>{outcome.headline}</p>
-                <p className="mt-1 text-sm text-gray-500">{outcome.sub}</p>
-            </div>
+        <div className={t.resultsCol} aria-live="polite">
+            <Headline label={outcome.headlineLabel} value={outcome.headline} sub={outcome.sub} warn={outcome.headlineWarn} />
 
             <BalanceChart outcome={outcome} />
             {outcome.ranOut && (
-                <p className="-mt-3 flex items-center gap-2 text-xs text-gray-500">
-                    <span className="inline-block h-3 w-0.5 bg-[#b4432f]" /> Red line: the month the money runs out
+                <p className={cn("-mt-3 flex items-center gap-2", t.note)}>
+                    <span className="inline-block h-3 w-0.5" style={{ background: t.chart.warnLine }} /> Red line: the month the money runs out
                 </p>
             )}
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {outcome.tiles.map((tile) => (
-                    <div key={tile.label} className="rounded-xl bg-gray-50/70 px-4 py-3">
-                        <span className="block text-xs text-gray-500">{tile.label}</span>
-                        <b className="mt-0.5 block text-base font-bold tabular-nums text-[#1a2332]">{tile.value}</b>
-                    </div>
-                ))}
-            </div>
-
-            <div>
-                <p className="mb-2 text-sm font-semibold text-gray-500">{outcome.scenarioTitle}</p>
-                <div className="grid grid-cols-3 gap-2">
-                    {outcome.scenarios.map((s) => (
-                        <div key={s.label} className={cn("min-w-0 rounded-xl border px-2 py-2.5 text-center", s.mid ? "border-[#fe9800] bg-[#fff9eb]" : "border-gray-100")}>
-                            <span className="block text-[11px] text-gray-500">{s.label}</span>
-                            <b className="block break-words text-sm tabular-nums text-[#1a2332]">{s.value}</b>
-                        </div>
-                    ))}
-                </div>
-            </div>
-
-            <details className="border-t border-gray-100 pt-3">
-                <summary className="cursor-pointer text-sm font-bold text-[#fe9800]">Year-by-year table</summary>
-                <div className="mt-3 max-h-[280px] overflow-auto rounded-xl border border-gray-100">
-                    <table className="w-full border-collapse text-xs tabular-nums">
-                        <thead>
-                            <tr className="sticky top-0 bg-gray-50 text-gray-500">
-                                <th className="px-3 py-2 text-left font-bold">Year</th>
-                                <th className="px-3 py-2 text-right font-bold">Invested</th>
-                                <th className="px-3 py-2 text-right font-bold">Withdrawn</th>
-                                <th className="px-3 py-2 text-right font-bold">Balance at end</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {outcome.run.rows.map((row) => (
-                                <tr key={row.year} className={cn("border-t border-gray-100", row.phase === "income" && "bg-amber-50/50")}>
-                                    <td className="px-3 py-1.5 text-left">{Math.round(row.year * 100) / 100}</td>
-                                    <td className="whitespace-nowrap px-3 py-1.5 text-right">{row.invested ? inr(row.invested) : "–"}</td>
-                                    <td className="whitespace-nowrap px-3 py-1.5 text-right">{row.withdrawn ? inr(row.withdrawn) : "–"}</td>
-                                    <td className="whitespace-nowrap px-3 py-1.5 text-right">{inr(row.balance)}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            </details>
+            <Tiles tiles={outcome.tiles} />
+            <ScenarioStrip title={outcome.scenarioTitle} items={outcome.scenarios} />
+            <YearTable
+                rows={outcome.run.rows}
+                yearLabel={(row) => String(Math.round(row.year * 100) / 100)}
+                marked={(row) => row.phase === "income"}
+                columns={[
+                    { label: "Invested", cell: (row) => (row.invested ? inr(row.invested) : "–") },
+                    { label: "Withdrawn", cell: (row) => (row.withdrawn ? inr(row.withdrawn) : "–") },
+                    { label: "Balance at end", cell: (row) => inr(row.balance) },
+                ]}
+            />
         </div>
     );
 }
@@ -432,23 +271,24 @@ export function IncomePlanCalculator({ picker }: { picker?: ReactNode }) {
     const set = <K extends keyof Values>(key: K) => (next: Values[K]) => setValues((prev) => ({ ...prev, [key]: next }));
 
     const outcome = useMemo(() => compute(values, mode), [values, mode]);
+    const t = useCalcStyles();
 
     return (
         <div className="flex w-full flex-col gap-6">
-            <div className="grid gap-6 rounded-[24px] border border-gray-100 bg-white p-5 shadow-sm md:p-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-10">
-                <div className="flex min-w-0 flex-col gap-5">
-                    <p className="text-sm leading-relaxed text-gray-500">
+            <div className={t.card}>
+                <div className={t.inputsCol}>
+                    <Lead>
                         Invest now, optionally keep adding, and start a regular withdrawal later. See how long the money lasts, even if returns change once withdrawals begin.
-                    </p>
+                    </Lead>
 
-                    <div className="flex flex-wrap gap-1.5 rounded-xl bg-gray-100/80 p-1.5">
+                    <div className={t.modeWrap}>
                         {MODES.map((m) => (
                             <button
                                 key={m.id}
                                 type="button"
                                 aria-pressed={mode === m.id}
                                 onClick={() => setMode(m.id)}
-                                className={cn("flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-all sm:text-sm", mode === m.id ? "bg-white text-[#fe9800] shadow" : "text-gray-500 hover:text-gray-700")}
+                                className={cn("flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-all sm:text-sm", mode === m.id ? t.segOn : t.segOff)}
                             >
                                 {m.label}
                             </button>
@@ -461,31 +301,22 @@ export function IncomePlanCalculator({ picker }: { picker?: ReactNode }) {
                     <Field id="ip-sipstep" label="Increase SIP every year" value={values.sipStep} onChange={set("sipStep")} min={0} max={25} step={1} suffix="%" />
                     <div>
                         <div className="mb-2 flex items-start justify-between gap-3">
-                            <label htmlFor="ip-defer" className="text-sm font-semibold text-gray-700">
+                            <label htmlFor="ip-defer" className={t.label}>
                                 Start withdrawals after
-                                <small className="block text-xs font-medium text-gray-400">Years and months from today</small>
+                                <small className={t.hint}>Years and months from today</small>
                             </label>
                             <div className="flex gap-2">
                                 <NumberBox id="ip-defer" label="Years until withdrawals start" value={values.deferYears} onChange={set("deferYears")} min={0} max={40} suffix="yr" narrow />
                                 <NumberBox label="Months until withdrawals start" value={values.deferMonths} onChange={set("deferMonths")} min={0} max={11} suffix="mo" narrow />
                             </div>
                         </div>
-                        <input type="range" aria-label="Years until withdrawals start slider" min={0} max={40} step={1} value={values.deferYears} onChange={(e) => set("deferYears")(Number(e.target.value))} className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-gray-200 accent-[#fe9800]" />
+                        <input type="range" aria-label="Years until withdrawals start slider" min={0} max={40} step={1} value={values.deferYears} onChange={(e) => set("deferYears")(Number(e.target.value))} className={t.range} />
                     </div>
                     <Field id="ip-racc" label="Return before withdrawals start" hint="A year, while you build up" value={values.buildReturn} onChange={set("buildReturn")} min={1} max={15} step={0.5} suffix="%" />
 
                     <GroupTitle>Income phase</GroupTitle>
                     {mode !== "max" && <Field id="ip-wd" label="Withdrawal amount" hint="Per period, at the start" value={values.withdrawal} onChange={set("withdrawal")} min={1_000} max={2_000_000} step={1_000} prefix="₹" />}
-                    <div className="flex items-center justify-between gap-3">
-                        <span className="text-sm font-semibold text-gray-700">Withdraw every</span>
-                        <div className="flex gap-1 rounded-lg bg-gray-100/80 p-1">
-                            {EVERY_OPTIONS.map((o) => (
-                                <button key={o.value} type="button" aria-pressed={values.every === o.value} onClick={() => set("every")(o.value)} className={cn("rounded-md px-3 py-1.5 text-xs font-bold transition-all", values.every === o.value ? "bg-white text-[#fe9800] shadow" : "text-gray-500 hover:text-gray-700")}>
-                                    {o.label}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
+                    <Segmented label="Withdraw every" options={EVERY_OPTIONS} value={values.every} onChange={set("every")} />
                     <Field id="ip-wdstep" label="Increase withdrawal every year" hint="To keep pace with rising prices" value={values.withdrawalStep} onChange={set("withdrawalStep")} min={0} max={15} step={0.5} suffix="%" />
                     <Field id="ip-rwd" label="Return during withdrawals" hint="Often lower, if you move to steadier funds" value={values.incomeReturn} onChange={set("incomeReturn")} min={1} max={15} step={0.5} suffix="%" />
                     {mode !== "last" && <Field id="ip-years" label="Money should last" hint="Years of withdrawals" value={values.years} onChange={set("years")} min={1} max={50} step={1} suffix="yrs" />}
@@ -496,7 +327,7 @@ export function IncomePlanCalculator({ picker }: { picker?: ReactNode }) {
                 <ResultsPanel outcome={outcome} />
             </div>
 
-            <p className="text-xs leading-relaxed text-gray-500">
+            <p className={t.disclaimer}>
                 These are illustrations at the return and inflation rates you choose. They are not a forecast or a promise. Actual returns vary from year to year and can be negative. Figures are before exit load and tax. Returns are compounded monthly at the equivalent of the yearly rate; a withdrawal is taken at the start of its period and a SIP instalment is added at the start of each month. The longest period modelled is {MAX_INCOME_MONTHS / 12} years. Mutual fund investments are subject to market risks, read all scheme related documents carefully.
             </p>
 
