@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { ChevronDown, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { LinkItem } from "@/lib/cms/sections";
+import { CALCULATORS } from "@/lib/calculators-meta";
 import { courseLevels } from "@/lib/course-curriculum";
 import { appLinks } from "@/lib/app-links";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,10 @@ export function Navbar({ navLinks }: { navLinks: LinkItem[] }) {
     const [isMobileResearchOpen, setIsMobileResearchOpen] = useState(false);
     const [activeSection, setActiveSection] = useState("");
     const [isResearchOpen, setIsResearchOpen] = useState(false);
+    const [isCalcOpen, setIsCalcOpen] = useState(false);
+    const [isMobileCalcOpen, setIsMobileCalcOpen] = useState(false);
+    const calcCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const calcItemRef = useRef<HTMLLIElement>(null);
     const researchCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const researchItemRef = useRef<HTMLLIElement>(null);
     const cancelResearchClose = () => {
@@ -38,6 +43,22 @@ export function Navbar({ navLinks }: { navLinks: LinkItem[] }) {
             clearTimeout(researchCloseTimer.current);
             researchCloseTimer.current = null;
         }
+    };
+    const cancelCalcClose = () => {
+        if (calcCloseTimer.current) {
+            clearTimeout(calcCloseTimer.current);
+            calcCloseTimer.current = null;
+        }
+    };
+    const openCalcMenu = () => {
+        cancelCalcClose();
+        setIsCalcOpen(true);
+    };
+    const closeCalcMenu = () => {
+        cancelCalcClose();
+        calcCloseTimer.current = setTimeout(() => {
+            setIsCalcOpen(false);
+        }, 180);
     };
     const openResearchMenu = () => {
         cancelResearchClose();
@@ -70,12 +91,18 @@ export function Navbar({ navLinks }: { navLinks: LinkItem[] }) {
                 !researchItemRef.current.contains(event.target as Node)) {
                 setIsResearchOpen(false);
             }
+            if (calcItemRef.current &&
+                !calcItemRef.current.contains(event.target as Node)) {
+                setIsCalcOpen(false);
+            }
         };
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === "Escape") {
                 setIsResearchOpen(false);
+                setIsCalcOpen(false);
                 setIsMobileMenuOpen(false);
                 setIsMobileResearchOpen(false);
+                setIsMobileCalcOpen(false);
             }
         };
         document.addEventListener("mousedown", handleClickOutside);
@@ -86,7 +113,10 @@ export function Navbar({ navLinks }: { navLinks: LinkItem[] }) {
         };
     }, []);
     useEffect(() => {
-        return () => cancelResearchClose();
+        return () => {
+            cancelResearchClose();
+            cancelCalcClose();
+        };
     }, []);
     useEffect(() => {
         if (!isMobileMenuOpen) {
@@ -104,6 +134,7 @@ export function Navbar({ navLinks }: { navLinks: LinkItem[] }) {
             if (event.matches) {
                 setIsMobileMenuOpen(false);
                 setIsMobileResearchOpen(false);
+                setIsMobileCalcOpen(false);
             }
         };
         desktopNavigation.addEventListener("change", handleBreakpointChange);
@@ -280,6 +311,40 @@ export function Navbar({ navLinks }: { navLinks: LinkItem[] }) {
                     </div>
                   </li>);
             }
+            if (link.href === "/calculators") {
+                return (<li className="nav-item relative" key={link.label} ref={calcItemRef} onMouseEnter={openCalcMenu} onMouseLeave={closeCalcMenu} onFocus={openCalcMenu} onBlur={(event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+                            closeCalcMenu();
+                    }}>
+                    <Link aria-controls="calculators-menu" aria-expanded={isCalcOpen} aria-haspopup="true" className={cn("nav-link nav-link-underline flex items-center gap-[6px] font-semibold transition-colors duration-200 text-[14px] 2xl:text-[15px] 3xl:text-[17px] 4xl:text-[21px] 5xl:text-[27px] whitespace-nowrap py-1 no-underline", isCalcOpen || isLinkActive(link.href)
+                        ? "active text-[#ff8500]"
+                        : "text-[#475467] hover:text-[#ff8500]")} href={link.href} onClick={() => setIsCalcOpen(false)}>
+                      <span>{link.label}</span>
+                      <span className={cn("chevron inline-block w-[7px] h-[7px] 4xl:w-[9px] 4xl:h-[9px] 5xl:w-[11px] 5xl:h-[11px] border-r-[1.5px] border-b-[1.5px] 4xl:border-r-2 4xl:border-b-2 border-current transition-transform duration-250 ease-in-out", isCalcOpen
+                        ? "rotate-[225deg] mt-[4px]"
+                        : "rotate-45 -mt-[4px]")}/>
+                    </Link>
+
+                    {/* The wrapper's top padding keeps the pointer inside the menu while it crosses the gap. */}
+                    <div aria-hidden={!isCalcOpen} id="calculators-menu" className={cn("absolute left-1/2 top-full z-50 w-[min(460px,90vw)] -translate-x-1/2 pt-3 transition-[opacity,transform,visibility] duration-200 ease-in-out 3xl:w-[560px] 4xl:w-[700px] 5xl:w-[900px]", isCalcOpen
+                        ? "opacity-100 visible translate-y-0 pointer-events-auto"
+                        : "opacity-0 invisible -translate-y-2 pointer-events-none")}>
+                      <div className="rounded-2xl border border-[#e8e8e8] bg-white p-3 shadow-[0_14px_28px_rgba(16,24,40,0.10)] 4xl:p-5 5xl:p-7">
+                        <ul className="m-0 grid list-none grid-cols-2 gap-1 p-0">
+                          {CALCULATORS.map((calculator) => (<li key={calculator.id}>
+                              <Link href={`/calculators/${calculator.slug}`} tabIndex={isCalcOpen ? 0 : -1} className={cn("block rounded-xl px-3.5 py-2.5 text-[14px] font-semibold no-underline transition-colors duration-150 hover:bg-[#fff7ed] hover:text-[#ff8500] 3xl:text-[16px] 4xl:text-[20px] 5xl:text-[26px]", pathname === `/calculators/${calculator.slug}` ? "bg-[#fff7ed] text-[#ff8500]" : "text-[#182230]")} onClick={() => setIsCalcOpen(false)}>
+                                {calculator.name}
+                              </Link>
+                            </li>))}
+                        </ul>
+                        <Link href="/calculators" tabIndex={isCalcOpen ? 0 : -1} className="mt-2 flex items-center justify-between rounded-xl border-t border-[#eeeeee] px-3.5 pb-1 pt-3 text-[13px] font-bold text-[#101828] no-underline transition-colors hover:text-[#ff8500] 3xl:text-[15px] 4xl:text-[19px] 5xl:text-[24px]" onClick={() => setIsCalcOpen(false)}>
+                          <span>All calculators</span>
+                          <span aria-hidden="true">→</span>
+                        </Link>
+                      </div>
+                    </div>
+                  </li>);
+            }
             return (<li key={link.label} className="nav-item">
                   <Link className={cn("nav-link nav-link-underline flex items-center gap-[6px] font-semibold transition-colors duration-200 text-[14px] 2xl:text-[15px] 3xl:text-[17px] 4xl:text-[21px] 5xl:text-[27px] whitespace-nowrap no-underline py-1", isLinkActive(link.href)
                     ? "active text-[#ff8500]"
@@ -303,8 +368,10 @@ export function Navbar({ navLinks }: { navLinks: LinkItem[] }) {
             
             <button aria-controls="mobile-navigation" aria-expanded={isMobileMenuOpen} aria-label="Toggle main menu" className={cn("inline-flex size-10 shrink-0 items-center justify-center rounded-full border transition hover:border-[#ff8500] hover:text-[#ff8500] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff8500] focus-visible:ring-offset-2 xl:hidden", "border-gray-200 bg-white/80 text-[#101828]")} onClick={() => {
             setIsMobileMenuOpen((isOpen) => {
-                if (isOpen)
+                if (isOpen) {
                     setIsMobileResearchOpen(false);
+                    setIsMobileCalcOpen(false);
+                }
                 return !isOpen;
             });
         }} type="button">
@@ -373,6 +440,29 @@ export function Navbar({ navLinks }: { navLinks: LinkItem[] }) {
                                 </p>
                               </Link>))}
                           </div>
+                        </div>)}
+                    </div>);
+                }
+                if (link.href === "/calculators") {
+                    return (<div key={link.label}>
+                      <button aria-controls="mobile-calculators-menu" aria-expanded={isMobileCalcOpen} className={cn("flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-[#475467] transition-all duration-200 hover:bg-[#fff7ed] hover:text-[#ff8500] sm:px-4 sm:py-3 sm:text-base", (isMobileCalcOpen || isLinkActive(link.href)) && "bg-[#fff7ed] text-[#ff8500]")} onClick={() => setIsMobileCalcOpen((isOpen) => !isOpen)} type="button">
+                        <span>{link.label}</span>
+                        <ChevronDown aria-hidden="true" className={cn("size-4 transition-transform duration-200", isMobileCalcOpen && "rotate-180")}/>
+                      </button>
+
+                      {isMobileCalcOpen && (<div className="mt-2 flex flex-col gap-1 rounded-xl border border-[#eeeeee] bg-[#fffdf7] p-2 sm:p-3" id="mobile-calculators-menu">
+                          {CALCULATORS.map((calculator) => (<Link key={calculator.id} href={`/calculators/${calculator.slug}`} className={cn("block rounded-lg px-3 py-2 text-xs font-bold no-underline hover:bg-[#fff7ed] hover:text-[#ff8500] sm:text-sm", pathname === `/calculators/${calculator.slug}` ? "text-[#ff8500]" : "text-[#182230]")} onClick={() => {
+                                setIsMobileMenuOpen(false);
+                                setIsMobileCalcOpen(false);
+                            }}>
+                              {calculator.name}
+                            </Link>))}
+                          <Link href="/calculators" className="mt-1 block border-t border-[#eeeeee] px-3 pb-1 pt-3 text-xs font-bold text-[#101828] no-underline hover:text-[#ff8500] sm:text-sm" onClick={() => {
+                                setIsMobileMenuOpen(false);
+                                setIsMobileCalcOpen(false);
+                            }}>
+                            All calculators →
+                          </Link>
                         </div>)}
                     </div>);
                 }
