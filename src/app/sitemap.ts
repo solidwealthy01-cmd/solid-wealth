@@ -35,6 +35,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         { url: absoluteUrl("/calculators"), lastModified: now, changeFrequency: "monthly", priority: 0.9 },
         { url: absoluteUrl("/mutual-funds"), lastModified: now, changeFrequency: "daily", priority: 0.9 },
         { url: absoluteUrl("/income-plan"), lastModified: now, changeFrequency: "monthly", priority: 0.8 },
+        { url: absoluteUrl("/ipo"), lastModified: now, changeFrequency: "hourly", priority: 0.8 },
+        { url: absoluteUrl("/top-sip-funds"), lastModified: now, changeFrequency: "daily", priority: 0.7 },
         { url: absoluteUrl("/sif-tracker/compare"), lastModified: now, changeFrequency: "daily", priority: 0.7 },
         { url: absoluteUrl("/research"), lastModified: now, changeFrequency: "monthly", priority: 0.8 },
         { url: absoluteUrl("/blog"), lastModified: now, changeFrequency: "daily", priority: 0.8 },

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { FeaturesSection } from "@/components/sections/features-section";
 import { HeroSection } from "@/components/sections/hero-section";
 import { MarketTicker } from "@/components/sections/market-ticker";
+import { MarketsTodaySection } from "@/components/sections/markets-today-section";
 import { MutualFundsSection } from "@/components/sections/mutual-funds-section";
 import { ReviewsSection } from "@/components/sections/reviews-section";
 import { DownloadAppSection } from "@/components/sections/download-app-section";
@@ -26,6 +27,7 @@ export default async function Home() {
     return (<>
       <HeroSection hero={content.hero} />
       <MarketTicker />
+      <MarketsTodaySection />
       <MutualFundsSection />
       <FeaturesSection content={content.features} />
       <ReviewsSection content={content.reviews} />
