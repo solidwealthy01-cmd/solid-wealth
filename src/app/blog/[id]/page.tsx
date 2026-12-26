@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BlogDetail } from "@/components/blog/blog-detail";
 import { JsonLd } from "@/components/seo/json-ld";
+import { resolvePostBlocks } from "@/lib/blog-blocks";
 import { getPublishedPost, getPublishedPosts } from "@/lib/cms/blog";
 import { SITE_NAME, absoluteUrl, breadcrumbJsonLd, faqJsonLd, pageMetadata } from "@/lib/seo";
 
@@ -49,6 +50,8 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     const allPosts = await getPublishedPosts();
     const recentPosts = allPosts.filter((post) => post.id !== article.id).slice(0, 5);
     const relatedPosts = allPosts.filter((post) => article.relatedPostIds.includes(post.id)).slice(0, 3);
+    // Charts and figures in the post, worked out here so their numbers are in the page HTML.
+    const blocks = await resolvePostBlocks(article.content);
 
     return (
         <>
@@ -83,7 +86,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                         : []),
                 ]}
             />
-            <BlogDetail article={article} recentPosts={recentPosts} relatedPosts={relatedPosts} />
+            <BlogDetail article={article} blocks={blocks} recentPosts={recentPosts} relatedPosts={relatedPosts} />
         </>
     );
 }
