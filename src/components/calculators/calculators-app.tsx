@@ -29,6 +29,7 @@ import {
   Scale
 } from "lucide-react";
 import { CalculatorComparisonView } from "@/components/calculators/calculator-comparison";
+import { IncomePlanCalculator } from "@/components/calculators/income-plan-calculator";
 import { PortfolioJourneyCalculator } from "@/components/calculators/portfolio-journey-calculator";
 import {
   BarChart,
@@ -1586,132 +1587,31 @@ const LumpsumCalculator = (props: CalcSubProps) => {
   );
 };
 
-// 4. SWP CALCULATOR
-const SWPCalculator = (props: CalcSubProps) => {
-  const [corpus, setCorpus] = useState(5000000);
-  const [withdrawal, setWithdrawal] = useState(25000);
-  const [rate, setRate] = useState(8);
-  const [years, setYears] = useState(10);
-
-  const i = rate / 100 / 12;
-  const n = years * 12;
-  const totalWithdrawn = withdrawal * n;
-
-  let balance = corpus;
-  const milestones = getMilestones(years);
-  const milestoneMap = new Map();
-
-  for (let m = 1; m <= n; m++) {
-    const interest = balance * i;
-    balance = balance + interest - withdrawal;
-    if (balance < 0) balance = 0;
-
-    const curYear = Math.round(m / 12);
-    if (m % 12 === 0 && milestones.includes(curYear)) {
-      milestoneMap.set(curYear, {
-        withdrawn: withdrawal * m,
-        balance
-      });
+// 4. INCOME PLAN (SWP) CALCULATOR
+// Own layout, engine and report-free results; see income-plan-calculator.tsx.
+const SWPCalculator = ({ activeCalc, calculatorsList, setActiveCalcId }: CalcSubProps) => (
+  <IncomePlanCalculator
+    picker={
+      <div className="bg-white rounded-[24px] border border-gray-100 p-6 md:p-8 shadow-sm">
+        <h3 className="font-bold text-[#1a2332] text-lg mb-6">Explore Other Financial Calculators</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          {calculatorsList
+            .filter((c) => c.id !== activeCalc.id)
+            .map((calc) => (
+              <button
+                key={calc.id}
+                onClick={() => setActiveCalcId(calc.id)}
+                className="flex items-center justify-between px-5 py-4 rounded-xl border border-gray-100 hover:border-[#fe9800]/30 hover:bg-orange-50/30 transition-colors text-left group bg-gray-50/50"
+              >
+                <span className="text-sm font-semibold text-gray-600 group-hover:text-gray-900">{calc.label}</span>
+                <ChevronRight size={16} className="text-gray-400 group-hover:text-[#fe9800]" />
+              </button>
+            ))}
+        </div>
+      </div>
     }
-  }
-
-  const finalCorpus = balance;
-  const annualWithdrawal = withdrawal * 12;
-  const withdrawalRate = ((annualWithdrawal / corpus) * 100).toFixed(2);
-
-  const scheduleRows = milestones.map((y) => {
-    const data = milestoneMap.get(y) || { withdrawn: withdrawal * y * 12, balance: finalCorpus };
-    return [
-      `Year ${y}`,
-      `₹${formatINR(withdrawal)}/mo`,
-      `₹${formatINR(data.withdrawn)}`,
-      `₹${formatINR(data.balance)}`
-    ];
-  });
-
-  const analysisData: AnalysisData = {
-    algorithmName: "Reverse Amortization & Portfolio Depletion Algorithm",
-    algorithmDefinition:
-      "A discrete depletion-growth recurrence algorithm modeling periodic monthly redemptions from an actively compounding capital base. Evaluates B_m = B_(m-1) × (1 + i) - W. If periodic yield exceeds withdrawals, corpus lasts perpetually; otherwise, models capital drawdown velocity.",
-    calculationAssumptions: [
-      "Fixed monthly withdrawal deducted at end of each period",
-      "Residual portfolio continues to compound at periodic rate i = Rate / 12",
-      "Capital gains tax liabilities not deducted at source in cashflow balance"
-    ],
-    formulaTitle: "Monthly Reducing Balance Systematic Withdrawal",
-    formulaTex: "B_m = B_(m-1) × (1 + i) - W",
-    formulaDesc:
-      "A Systematic Withdrawal Plan (SWP) redeems a fixed amount monthly while the remaining balance continues to generate compounded returns.",
-    variables: [
-      { symbol: "P", label: "Initial Capital", value: `₹${formatINR(corpus)}` },
-      { symbol: "W", label: "Monthly Withdrawal", value: `₹${formatINR(withdrawal)}` },
-      { symbol: "r", label: "Expected Annual Return", value: `${rate}%` }
-    ],
-    calculationSteps: [
-      `Calculate annual withdrawal amount = ₹${formatINR(withdrawal)} × 12 = ₹${formatINR(annualWithdrawal)}.`,
-      `Withdrawal rate on initial corpus = (₹${formatINR(annualWithdrawal)} / ₹${formatINR(corpus)}) × 100 = ${withdrawalRate}%.`,
-      `Compare withdrawal rate against expected portfolio return ${rate}%: ${Number(withdrawalRate) <= rate ? "Portfolio generates more return than withdrawn (capital growing/preserving)" : "Withdrawal exceeds returns (capital gradually depleting)"}.`,
-      `After ${years} years, total cashflow extracted: ₹${formatINR(totalWithdrawn)}.`,
-      `Final remaining corpus: ₹${formatINR(finalCorpus)}.`
-    ],
-    kpis: [
-      { label: "Annual Withdrawal Rate", value: `${withdrawalRate}% p.a.`, subtext: "Of initial principal capital", highlight: true },
-      { label: "Total Extracted", value: `₹${formatINR(totalWithdrawn)}`, subtext: `${((totalWithdrawn / corpus) * 100).toFixed(0)}% of starting corpus` },
-      { label: "Ending Balance", value: `₹${formatINR(finalCorpus)}`, subtext: finalCorpus >= corpus ? "Capital Preserved & Grown" : "Principal Partially Consumed" },
-      { label: "Sustainability", value: Number(withdrawalRate) <= rate ? "Sustainable" : "Depleting", subtext: `Compared to ${rate}% annual return` }
-    ],
-    scheduleTitle: "SWP Cashflow & Balance Schedule",
-    scheduleHeaders: ["Milestone", "Monthly Payout", "Total Withdrawn", "Remaining Corpus"],
-    scheduleRows,
-    insights: [
-      `Safe Withdrawal Rule: Keeping your withdrawal rate under 6-8% p.a. ensures your corpus lasts indefinitely while fighting inflation.`,
-      `Tax Efficiency: Unlike Fixed Deposit interest which is taxed at your full slab rate, SWP redemptions only attract capital gains tax on the profit portion.`,
-      `Longevity: Your initial corpus generated ₹${formatINR(totalWithdrawn)} in direct cashflow and still retains ₹${formatINR(finalCorpus)} in wealth.`
-    ],
-    aboutContent: {
-      heading: "About Systematic Withdrawal Plans (SWP)",
-      description:
-        "SWP allows you to withdraw a specified amount from your mutual fund investments on a regular basis (monthly, quarterly, or annually). It serves as an ideal regular pension or monthly income tool for retirees.",
-      keyPoints: [
-        { title: "Predictable Income", desc: "Creates steady monthly cashflows directly into your bank account." },
-        { title: "LTCG Benefits", desc: "Substantially lower tax drag compared to traditional annuities or fixed deposit interest." },
-        { title: "Flexibility", desc: "You can stop, pause, increase, or decrease your withdrawal amount at any time without penalties." }
-      ]
-    }
-  };
-
-  return (
-    <CalculatorLayout
-      {...props}
-      inputs={
-        <>
-          <InputSlider label="Total investment" value={corpus} min={100000} max={50000000} step={100000} prefix="₹" onChange={setCorpus} />
-          <InputSlider label="Withdrawal per month" value={withdrawal} min={1000} max={500000} step={1000} prefix="₹" onChange={setWithdrawal} />
-          <InputSlider label="Expected return (p.a)" value={rate} min={1} max={30} step={0.1} suffix="%" onChange={setRate} />
-          <InputSlider label="Time period" value={years} min={1} max={40} step={1} suffix="Yr" onChange={setYears} />
-        </>
-      }
-      reportInputs={[
-        { label: "Total Investment", value: corpus },
-        { label: "Withdrawal per month", value: withdrawal },
-        { label: "Expected Return (p.a.)", value: rate, suffix: "%", isCurrency: false },
-        { label: "Time Period", value: years, suffix: "Years", isCurrency: false }
-      ]}
-      results={[
-        { label: "Total Investment", value: corpus },
-        { label: "Total Withdrawal", value: totalWithdrawn },
-        { label: "Final Value", value: finalCorpus > 0 ? finalCorpus : 0, highlight: true }
-      ]}
-      val1={finalCorpus > 0 ? finalCorpus : 0}
-      val2={totalWithdrawn}
-      label1="Final Value"
-      label2="Total Withdrawn"
-      totalLabel="Initial Corpus"
-      totalValue={corpus}
-      analysisData={analysisData}
-    />
-  );
-};
+  />
+);
 
 // 5. STEP-UP SIP CALCULATOR
 const StepUpSIPCalculator = (props: CalcSubProps) => {
@@ -2157,7 +2057,7 @@ const calculatorsList = [
   { id: "emi", label: "EMI Calculator", icon: Wallet, Component: EMICalculator },
   { id: "sip", label: "SIP Calculator", icon: TrendingUp, Component: SIPCalculator },
   { id: "lumpsum", label: "Lumpsum Calculator", icon: Wallet, Component: LumpsumCalculator },
-  { id: "swp", label: "SWP Calculator", icon: ArrowRight, Component: SWPCalculator },
+  { id: "swp", label: "Income Plan (SWP)", icon: ArrowRight, Component: SWPCalculator },
   { id: "step_up_sip", label: "Step-Up SIP", icon: TrendingUp, Component: StepUpSIPCalculator },
   { id: "gratuity", label: "Gratuity Calculator", icon: Target, Component: GratuityCalculator },
   { id: "inflation", label: "Inflation Calculator", icon: TrendingUp, Component: InflationCalculator },
