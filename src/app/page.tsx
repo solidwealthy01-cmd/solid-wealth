@@ -27,8 +27,8 @@ export default async function Home() {
       <HeroSection hero={content.hero} />
       <MarketTicker />
       <MutualFundsSection />
-      <ReviewsSection content={content.reviews} />
       <FeaturesSection content={content.features} />
+      <ReviewsSection content={content.reviews} />
       <ContactUsSection content={content.contact} />
       <DownloadAppSection />
     </>);
