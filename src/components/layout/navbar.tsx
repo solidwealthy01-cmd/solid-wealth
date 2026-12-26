@@ -330,6 +330,13 @@ export function Navbar({ navLinks }: { navLinks: LinkItem[] }) {
                         ? "opacity-100 visible translate-y-0 pointer-events-auto"
                         : "opacity-0 invisible -translate-y-2 pointer-events-none")}>
                       <div className="rounded-2xl border border-[#e8e8e8] bg-white p-3 shadow-[0_14px_28px_rgba(16,24,40,0.10)] 4xl:p-5 5xl:p-7">
+                        <Link href="/income-plan" tabIndex={isCalcOpen ? 0 : -1} className={cn("mb-2 flex items-center justify-between gap-3 rounded-xl border border-[#fde3bf] bg-[#fff7ed] px-4 py-3 no-underline transition-colors hover:border-[#ff8500]", pathname === "/income-plan" && "border-[#ff8500]")} onClick={() => setIsCalcOpen(false)}>
+                          <span>
+                            <span className="block text-[14px] font-bold text-[#101828] 3xl:text-[16px] 4xl:text-[20px] 5xl:text-[26px]">Income Plan &amp; planner</span>
+                            <span className="block text-[12px] font-medium text-[#667085] 3xl:text-[13px] 4xl:text-[16px] 5xl:text-[20px]">SWP income, SIP vs lump sum, fund vs FD and more</span>
+                          </span>
+                          <span aria-hidden="true" className="text-[#ff8500]">→</span>
+                        </Link>
                         <ul className="m-0 grid list-none grid-cols-2 gap-1 p-0">
                           {CALCULATORS.map((calculator) => (<li key={calculator.id}>
                               <Link href={`/calculators/${calculator.slug}`} tabIndex={isCalcOpen ? 0 : -1} className={cn("block rounded-xl px-3.5 py-2.5 text-[14px] font-semibold no-underline transition-colors duration-150 hover:bg-[#fff7ed] hover:text-[#ff8500] 3xl:text-[16px] 4xl:text-[20px] 5xl:text-[26px]", pathname === `/calculators/${calculator.slug}` ? "bg-[#fff7ed] text-[#ff8500]" : "text-[#182230]")} onClick={() => setIsCalcOpen(false)}>
@@ -451,6 +458,12 @@ export function Navbar({ navLinks }: { navLinks: LinkItem[] }) {
                       </button>
 
                       {isMobileCalcOpen && (<div className="mt-2 flex flex-col gap-1 rounded-xl border border-[#eeeeee] bg-[#fffdf7] p-2 sm:p-3" id="mobile-calculators-menu">
+                          <Link href="/income-plan" className="mb-1 block rounded-lg border border-[#fde3bf] bg-[#fff7ed] px-3 py-2.5 text-xs font-bold text-[#101828] no-underline sm:text-sm" onClick={() => {
+                                setIsMobileMenuOpen(false);
+                                setIsMobileCalcOpen(false);
+                            }}>
+                            Income Plan &amp; planner <span aria-hidden="true" className="text-[#ff8500]">→</span>
+                          </Link>
                           {CALCULATORS.map((calculator) => (<Link key={calculator.id} href={`/calculators/${calculator.slug}`} className={cn("block rounded-lg px-3 py-2 text-xs font-bold no-underline hover:bg-[#fff7ed] hover:text-[#ff8500] sm:text-sm", pathname === `/calculators/${calculator.slug}` ? "text-[#ff8500]" : "text-[#182230]")} onClick={() => {
                                 setIsMobileMenuOpen(false);
                                 setIsMobileCalcOpen(false);
