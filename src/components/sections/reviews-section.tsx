@@ -32,10 +32,13 @@ export function ReviewsSection({ content }: { content: ReviewsContent }) {
     const isFloatingRef = useRef(false);
     const floatTweens = useRef<gsap.core.Tween[]>([]);
 
+    const floatTargets = () => floatRefs.map((r) => r.current).filter((el): el is HTMLDivElement => el !== null);
+
     const startFloating = () => {
         if (isFloatingRef.current)
             return;
         isFloatingRef.current = true;
+        // overwrite: true also cancels a settle-back tween that is still running.
         floatTweens.current = [
             gsap.to(floatRefs[0].current, {
                 y: -12,
@@ -43,6 +46,7 @@ export function ReviewsSection({ content }: { content: ReviewsContent }) {
                 ease: "sine.inOut",
                 yoyo: true,
                 repeat: -1,
+                overwrite: true,
             }),
             gsap.to(floatRefs[1].current, {
                 y: -15,
@@ -51,6 +55,7 @@ export function ReviewsSection({ content }: { content: ReviewsContent }) {
                 yoyo: true,
                 repeat: -1,
                 delay: 0.2,
+                overwrite: true,
             }),
             gsap.to(floatRefs[2].current, {
                 y: -9,
@@ -59,21 +64,27 @@ export function ReviewsSection({ content }: { content: ReviewsContent }) {
                 yoyo: true,
                 repeat: -1,
                 delay: 0.4,
+                overwrite: true,
             }),
         ];
     };
 
-    const stopFloating = () => {
-        if (!isFloatingRef.current && floatTweens.current.length === 0)
+    // Easing the cards back to rest instead of snapping them to y: 0 is what
+    // stops the jump when someone scrolls back up from the finished state.
+    const stopFloating = (immediate = false) => {
+        if (!isFloatingRef.current && floatTweens.current.length === 0 && !immediate)
             return;
         isFloatingRef.current = false;
         floatTweens.current.forEach((t) => t.kill());
         floatTweens.current = [];
-        floatRefs.forEach((ref) => {
-            if (ref.current) {
-                gsap.set(ref.current, { y: 0 });
-            }
-        });
+        const targets = floatTargets();
+        if (immediate) {
+            gsap.killTweensOf(targets);
+            gsap.set(targets, { y: 0 });
+        }
+        else {
+            gsap.to(targets, { y: 0, duration: 0.35, ease: "sine.out", overwrite: true });
+        }
     };
 
     useGSAP(() => {
@@ -118,7 +129,7 @@ export function ReviewsSection({ content }: { content: ReviewsContent }) {
 
             const buildAnimation = () => {
                 killTimeline();
-                stopFloating();
+                stopFloating(true);
                 cards.forEach((card, idx) => {
                     if (!card)
                         return;
@@ -133,26 +144,26 @@ export function ReviewsSection({ content }: { content: ReviewsContent }) {
                     });
                 });
 
+                // No anticipatePin: it pins a few frames early on a fast scroll,
+                // which made the section jump at the start. No fastScrollEnd:
+                // it jumped the cards to their final spot at the end.
+                // Floating follows the timeline's own progress, not the scroll
+                // position, because scrub keeps the cards moving for a moment
+                // after the scroll stops.
                 tl = gsap.timeline({
+                    onUpdate() {
+                        if (this.progress() >= 1) {
+                            startFloating();
+                        } else {
+                            stopFloating();
+                        }
+                    },
                     scrollTrigger: {
                         trigger: containerRef.current,
                         start: "bottom bottom",
                         end: "+=100%",
                         pin: true,
-                        anticipatePin: 1,
                         scrub: 0.6,
-                        fastScrollEnd: true,
-                        invalidateOnRefresh: true,
-                        onUpdate: (self) => {
-                            if (self.progress >= 0.98) {
-                                startFloating();
-                            } else {
-                                stopFloating();
-                            }
-                        },
-                        onLeaveBack: () => {
-                            stopFloating();
-                        },
                     },
                 });
 
@@ -203,6 +214,8 @@ export function ReviewsSection({ content }: { content: ReviewsContent }) {
                     duration: 1.8,
                     ease: "power2.out",
                 }, "lift+=1.5");
+                // A short hold so the cards come to rest before the pin lets go.
+                tl.to({}, { duration: 0.3 });
             };
 
             buildAnimation();
@@ -216,16 +229,38 @@ export function ReviewsSection({ content }: { content: ReviewsContent }) {
                 }, 150);
             };
 
+            // Sections above this one (the fund list, the ticker) load their data
+            // after the page renders and grow taller. ScrollTrigger only
+            // re-measures on window resize, so without this the pin started and
+            // ended at stale scroll positions and the section jumped.
+            let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+            let lastHeight = document.documentElement.scrollHeight;
+            const pageObserver = new ResizeObserver(() => {
+                const height = document.documentElement.scrollHeight;
+                if (height === lastHeight)
+                    return;
+                lastHeight = height;
+                if (refreshTimer) clearTimeout(refreshTimer);
+                refreshTimer = setTimeout(() => {
+                    ScrollTrigger.refresh();
+                    lastHeight = document.documentElement.scrollHeight;
+                }, 200);
+            });
+            pageObserver.observe(document.body);
+
             window.addEventListener("resize", handleResize);
             return () => {
                 if (resizeTimer) clearTimeout(resizeTimer);
+                if (refreshTimer) clearTimeout(refreshTimer);
+                pageObserver.disconnect();
                 window.removeEventListener("resize", handleResize);
                 killTimeline();
+                stopFloating(true);
             };
         });
 
         mm.add("(max-width: 767px)", () => {
-            stopFloating();
+            stopFloating(true);
             gsap.set(cards, { clearProps: "all" });
             if (envelopeRef.current) {
                 gsap.set(envelopeRef.current, { clearProps: "all" });
@@ -234,7 +269,7 @@ export function ReviewsSection({ content }: { content: ReviewsContent }) {
 
         return () => {
             mm.revert();
-            stopFloating();
+            stopFloating(true);
         };
     }, { scope: containerRef });
     // GSAP pins the section by wrapping it in a pin-spacer. This wrapper is the
